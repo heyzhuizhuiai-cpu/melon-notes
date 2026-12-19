@@ -1,0 +1,15 @@
+{
+  "name": "數位瓜點手冊｜瓜點聲活 MELON NOTES",
+  "short_name": "瓜點手冊",
+  "description": "後龍夏日西瓜文創市集的手機手冊：吃貨地圖、線上集章、後龍聲音地圖。",
+  "lang": "zh-Hant-TW",
+  "start_url": "./index.html#/",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F8F3E6",
+  "theme_color": "#2E7D46",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
