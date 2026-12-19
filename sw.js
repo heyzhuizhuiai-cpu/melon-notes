@@ -2,7 +2,7 @@
 const VERSION = 'mn-v2-20261219';
 const FILES = ['./', './index.html', './manifest.webmanifest', './css/style.css', './js/data.js', './js/sound.js', './js/app.js',
   './assets/logo_green.png', './assets/logo_white.png', './assets/xiaogualong.png', './assets/pattern_seeds.svg', './assets/pattern_trail.svg',
-  './assets/icons/icon-192.png', './assets/icons/icon-512.png', './assets/icons/apple-touch-icon.png'];
+  './assets/icons/icon-192.png', './assets/icons/icon-512.png', './assets/icons/apple-touch-icon.png', './assets/og.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));

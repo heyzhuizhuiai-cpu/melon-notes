@@ -23,7 +23,7 @@
 - 聲音明信片：6 軌混音台＋寫一句話 → 產生 1200×800 明信片圖可下載；「分享這段聲景」產生連結，朋友打開會載入同一組混音。
 
 ## 店家 QR Code 要連到哪
-`index.html#/stamp/MN01`（MN01–MN12 對應 `js/data.js` 的店家 id），或 `index.html?stamp=MN01`。
+網址：https://heyzhuizhuiai-cpu.github.io/melon-notes/ ・ `index.html#/stamp/MN01`（MN01–MN12 對應 `js/data.js` 的店家 id），或 `index.html?stamp=MN01`。
 掃了就會自動蓋章；也可以在集章頁輸入章碼 `MN01`。
 
 ## 要換成正式資料時
