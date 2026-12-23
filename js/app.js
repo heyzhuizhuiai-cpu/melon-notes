@@ -84,7 +84,7 @@
       <text x="96" y="404" class="m-lm">外埔漁港</text>
       <text x="300" y="300" class="m-lm" text-anchor="middle">灣寶</text>
       <text x="290" y="56" class="m-lm" text-anchor="middle">水尾</text>
-      <g transform="translate(354,218)"><text class="m-lbl" text-anchor="end">往苗栗高鐵站 →</text></g>
+      <g transform="translate(354,259)"><text class="m-lbl" text-anchor="end">往苗栗高鐵站 →</text></g>
       <text x="350" y="432" class="m-note" text-anchor="end">示意地圖・非實際比例</text>
       ${p}
     </svg>`;
@@ -681,7 +681,7 @@
       <h1 class="h1">吃貨地圖 <small>西瓜限定品項</small></h1>
       <div class="chips" role="tablist">${D.cats.map(c => `<a href="#/map?cat=${encodeURIComponent(c)}" class="chip${c === cat ? ' on' : ''}" role="tab" aria-selected="${c === cat}">${c}</a>`).join('')}</div>
       <div class="mapwrap">${mapSvg(list.map(s => Object.assign({ done: !!done[s.id] }, s)), 'food')}</div>
-      <p class="hint">點地圖上的瓜看店家・已蓋章的會變紅</p>
+      <p class="hint">點地圖上的圖釘看店家，蓋過章的會變紅</p>
       <button class="btn ghost full lucky" id="lucky">不知道吃什麼？讓小瓜龍幫你選</button>
       <div class="list">${list.map(s => storeCard(s, !!done[s.id])).join('')}</div>`;
     },
@@ -737,7 +737,7 @@
           <div class="game-ic ${t.id}">${esc(t.glyph)}</div>
           <div><b>${esc(t.name)}</b><p>${esc(t.desc)}</p><span class="${to[t.id] ? 'got' : 'todo'}">${to[t.id] ? '✔ 已拿到任務章' : esc(t.goal)}</span></div>
         </a>`).join('')}</div>
-      <p class="foot">三個任務章集滿，也可以到服務台換 30 元市集抵用券（對應企劃書的「五感任務集章」）。</p>`;
+      <p class="foot">三個任務章集滿，就能到市集服務台換 30 元抵用券。</p>`;
     },
 
     knock() {
@@ -789,7 +789,6 @@
         <p class="meta">${esc(s.cat)}・${esc(s.hours)}・大賞題目「${esc(s.theme)}」</p>
         <div class="row">
           ${done ? '<span class="got">✔ 已蓋章</span>' : `<button class="btn sm" data-demo="${s.id}">模擬到店蓋章</button>`}
-          <button class="btn ghost sm" disabled title="正式版接上店家地址後開放">導航（正式版開放）</button>
         </div>
       </div></article>`;
   }
@@ -1005,11 +1004,31 @@
   /* ---------- 彈窗 ---------- */
   const modal = $('#modal'), mbody = $('#modalBody');
   let camStream = null, keepPage = false;
-  function openModal(html, keep) { modal.classList.remove('sheet'); keepPage = !!keep; mbody.innerHTML = html; modal.hidden = false; const f = $('button, input', mbody); if (f) f.focus(); }
-  function closeModal() { modal.hidden = true; stopCam(); if (!keepPage) route(); else walkDragon(); keepPage = false; }
+  // 視窗開著＝瀏覽紀錄多一格，手機按返回只會關視窗；後面的頁面鎖住，關掉後回到原本的按鈕
+  const inModal = () => !!(history.state && history.state.mnModal);
+  let opener = '', backing = false;
+  function lockPage(on) { $$('#app, .side').forEach(e => { e.inert = on; }); }
+  function openModal(html, keep) {
+    if (modal.hidden) { opener = focusKey(document.activeElement); if (!inModal() && !backing) history.pushState({ mnModal: 1 }, ''); }
+    modal.classList.remove('sheet'); keepPage = !!keep; mbody.innerHTML = html; modal.hidden = false; lockPage(true); const f = $('button, input', mbody); if (f) f.focus();
+  }
+  // how：'pop'＝按返回關的；'#/…'＝關掉後去那一頁；不填＝按 × 或空白處
+  function closeModal(how) {
+    if (modal.hidden) return;
+    const keep = keepPage, go = typeof how === 'string' && how[0] === '#' && how !== location.hash;
+    modal.hidden = true; keepPage = false; stopCam(); lockPage(false);
+    if (go) { location.replace(how); return; }
+    if (how !== 'pop' && inModal()) { backing = true; history.back(); }
+    if (!keep) route(); else walkDragon();
+    refocus(opener);
+  }
+  addEventListener('popstate', () => {
+    if (backing) { backing = false; if (!modal.hidden && !inModal()) history.pushState({ mnModal: 1 }, ''); return; }
+    if (!modal.hidden && !inModal()) closeModal('pop');
+  });
   function stopCam() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } }
-  modal.addEventListener('click', e => { if ((e.target === modal && !$('.hunt.hunting', modal)) || e.target.closest('[data-close]')) closeModal(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+  modal.addEventListener('click', e => { if ((e.target === modal && !$('.hunt.hunting', modal)) || e.target.closest('[data-close]')) { const a = e.target.closest('a[data-close]'); if (a) e.preventDefault(); closeModal(a ? a.getAttribute('href') : ''); } });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!modal.hidden) closeModal(); else if (!box.hidden) closeBox(); });
 
   function showStamp(st, again) {
     const n = count();
@@ -1058,11 +1077,13 @@
   const box = $('#box'), viz = $('#boxViz'), vctx = viz.getContext('2d');
   let boxIdx = 0, raf = 0;
   function openBox() {
-    box.hidden = false; document.body.classList.add('noscroll');
+    box.hidden = false; document.body.classList.add('noscroll'); lockPage(true); $('#boxPlay').focus();
     setBox(Math.max(0, D.sounds.findIndex(s => s.id === S.playing())));
     cancelAnimationFrame(raf); drawViz();
   }
-  function closeBox() { box.hidden = true; document.body.classList.remove('noscroll'); cancelAnimationFrame(raf); if (location.hash.startsWith('#/box')) location.hash = '#/sound'; }
+  function hideBox() { box.hidden = true; document.body.classList.remove('noscroll'); cancelAnimationFrame(raf); lockPage(false); }
+  // 從手冊裡點進來的就回上一頁；掃瓜盒 QR 直接進來的就去聲音地圖
+  function closeBox() { hideBox(); if (location.hash.startsWith('#/box')) { if (moved) history.back(); else location.replace('#/sound'); } }
   function setBox(i) {
     boxIdx = (i + D.sounds.length) % D.sounds.length; const s = D.sounds[boxIdx];
     $('#boxTitle').textContent = s.name;
@@ -1135,7 +1156,7 @@
     view.animate([{ opacity: 0, transform: `translateX(${44 * dir}px)` }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 90, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
   }
   function route() {
-    if (!box.hidden && !location.hash.startsWith('#/box')) { box.hidden = true; document.body.classList.remove('noscroll'); cancelAnimationFrame(raf); }
+    if (!box.hidden && !location.hash.startsWith('#/box')) hideBox();
     const h = location.hash.replace(/^#/, '') || '/';
     const [path, qs] = h.split('?');
     const stamp = path.match(/^\/stamp\/(MN\d{2})$/i);
@@ -1143,12 +1164,28 @@
     if (path === '/box') { render('sound', new URLSearchParams()); openBox(); return; }
     render(ROUTES[path] || 'home', new URLSearchParams(qs || ''));
   }
+  // 頁面重畫後，讓鍵盤和報讀軟體留在原本那顆按鈕
+  function focusKey(el) {
+    if (!el || el === document.body) return '';
+    if (el.id) return '#' + el.id;
+    const k = ['data-spot', 'data-play', 'data-demo', 'data-store', 'data-good', 'data-go', 'data-id'].find(a => el.hasAttribute(a));
+    return k ? `[${k}="${el.getAttribute(k)}"]` : '';
+  }
+  function refocus(key) { const el = key && $(key, view); (el || view).focus({ preventScroll: true }); }
+  // 播放列：聲音開著、又離開聲音地圖時，在分頁列上方留一顆停止鈕
+  const now = document.createElement('div'); now.className = 'now'; now.id = 'now'; now.hidden = true; $('.tabs').before(now);
+  function nowBar(name) {
+    const s = D.sounds.find(x => x.id === S.playing()), on = !!s && name !== 'sound' && !GAMES.includes(name);
+    now.hidden = !on; document.body.classList.toggle('has-now', on);
+    if (on) { now.innerHTML = `<span class="eq on" aria-hidden="true"><i></i><i></i><i></i></span><a href="#/sound">正在播放：${esc(s.name)}</a><button aria-label="停止播放${esc(s.name)}">停止</button>`; $('button', now).onclick = () => { S.stop(); render(); }; }
+  }
   function render(name, q) {
     name = name || last.split('|')[0] || 'home'; q = q || new URLSearchParams(last.split('|')[1] || '');
     const prev = last.split('|')[0], changed = prev !== name;
-    if (changed && GAMES.includes(prev)) { S.stop(); clearTimeout(qzTimer); cancelAnimationFrame(vizRaf); }
+    if (changed && (GAMES.includes(prev) || GAMES.includes(name))) { S.stop(); clearTimeout(qzTimer); cancelAnimationFrame(vizRaf); }
     const ghost = changed && prev && !matchMedia('(prefers-reduced-motion: reduce)').matches ? leaveGhost() : null;
     last = name + '|' + q.toString();
+    const had = !changed && view.contains(document.activeElement) ? focusKey(document.activeElement) : '';
     view.innerHTML = pages[name](q);
     if (after[name]) after[name](q);
     const tab = TAB[name] || name;
@@ -1156,10 +1193,11 @@
     if (changed) window.scrollTo(0, 0);
     if (ghost) slidePages(ghost, byTrain ? -1 : ORDER.indexOf(name) >= ORDER.indexOf(prev) ? 1 : -1);
     byTrain = false;
-    updateCount();
+    updateCount(); nowBar(name); if (had) refocus(had);
   }
   const qp = new URLSearchParams(location.search).get('stamp');
   if (qp) history.replaceState(null, '', location.pathname + '#/stamp/' + qp);
-  window.addEventListener('hashchange', route);
+  let moved = false;
+  window.addEventListener('hashchange', () => { moved = true; if (!modal.hidden) { modal.hidden = true; keepPage = false; stopCam(); lockPage(false); } route(); });
   route();
 })();
