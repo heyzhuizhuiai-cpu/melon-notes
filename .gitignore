@@ -1,3 +1,6 @@
 Thumbs.db
 .DS_Store
 *.tmp
+# 錄音原檔很大，只上傳轉好的 audio/
+錄音原檔/*
+!錄音原檔/錄音任務單.md

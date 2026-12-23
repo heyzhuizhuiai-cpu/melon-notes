@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>數位瓜點手冊 分享縮圖 og.png 原稿（1200×630）</title>
+<!-- 用 Chrome 無頭模式截成 assets/og.png：視窗 1200×630；方格零件和 js/app.js 相同 -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1200px; height: 630px; overflow: hidden; position: relative; background: #2E7D46; color: #FFFDF7; font-family: 'Noto Sans TC', sans-serif; font-weight: 900; }
+  .t { position: absolute; left: 60px; top: 62px; }
+  .k { font-size: 30px; letter-spacing: .06em; color: #D5CB62; }
+  h1 { font-size: 172px; line-height: 1.1; margin: 22px 0 22px -8px; font-weight: 900; }
+  .s { font-size: 34px; letter-spacing: .04em; }
+  .tile { position: absolute; right: 0; top: 0; height: 630px; }
+</style>
+</head>
+<body>
+<div class="t"><p class="k">2027 夏天・後龍</p><h1>瓜點<br>手冊</h1><p class="s">瓜點聲活・後龍夏日西瓜市集</p></div>
+<script>
+  const C = { g2: '#2E7D46', g: '#6CAD32', r: '#E0636A', cr: '#FFFDF7', y: '#D5CB62', ink: '#1E2A1F' };
+  const PART = {
+    ball: (b, f) => `<circle cx="50" cy="50" r="36" fill="${f}"/><path d="${[-22.7, 0, 22.7].map(k => `M${50 + k} 10C${37.4 + k} 33.8 ${62.6 + k} 46.4 ${50 + k} 59S${42.8 + k} 78.8 ${50 + k} 90`).join('')}" fill="none" stroke="${b}" stroke-width="7"/>`,
+    diag: (b, f) => `<path d="M-10 110L110-10" stroke="${f}" stroke-width="22"/>`,
+    diag2: (b, f) => `<path d="M-10-10L110 110" stroke="${f}" stroke-width="22"/><path d="M55-10L110 45" stroke="${f}" stroke-width="10"/>`,
+    dot: (b, f) => `<circle cx="50" cy="50" r="30" fill="${f}"/>`,
+    ring: (b, f) => `<path d="M17 17h66v66h-66z" fill="${f}"/><circle cx="50" cy="50" r="19" fill="${b}"/>`,
+    bars: (b, f) => `<path d="M14 0h16v100h-16zM42 10h16v90h-16zM70 0h16v100h-16z" fill="${f}"/>`,
+    quarter: (b, f) => `<path d="M0 100V0A100 100 0 0 1 100 100z" fill="${f}"/>`,
+    arcs: (b, f) => `<g fill="none" stroke="${f}" stroke-width="11">${[28, 56, 84].map(r => `<path d="M0 ${100 - r}A${r} ${r} 0 0 1 ${r} 100"/>`).join('')}</g>`,
+    turbine: (b, f) => `<g fill="${f}"><path d="M46 40h8v60h-8z"/>${[12, 132, 252].map(a => `<path d="M46.2 4h7.6v36h-7.6z" transform="rotate(${a} 50 40)"/>`).join('')}<circle cx="50" cy="40" r="6.8"/></g>`,
+    stamp: (b, f) => `<g fill="none" stroke="${f}"><circle cx="50" cy="50" r="36" stroke-width="7"/><circle cx="50" cy="50" r="25" stroke-width="3" stroke-dasharray=".1 6" stroke-linecap="round"/></g><path d="M34 47A16 16 0 0 0 66 47z" fill="${f}"/>`,
+    slice: (b, f) => `<path d="M4 30A46 46 0 0 0 96 30z" fill="${C.g}"/><path d="M10.4 30A39.6 39.6 0 0 0 89.6 30z" fill="${C.cr}"/><path d="M14 30A36 36 0 0 0 86 30z" fill="${C.r}"/><g fill="${C.ink}">${[[38.5, 41, -15], [50, 48, 0], [61.5, 41, 15], [45, 57, -6], [55.5, 57, 7]].map(([x, y, a]) => `<rect x="${x - 2.2}" y="${y - 4}" width="4.4" height="8.5" rx="2.2" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g><path d="M0 82h100v18H0z" fill="${f}"/><path d="M55 100L100 55" stroke="${f}" stroke-width="11"/>`
+  };
+  // cells：[欄, 列, 大小, 零件, 底色, 圖色]
+  const tiles = (w, h, cells) => `<svg class="tile" viewBox="0 0 ${w * 100} ${h * 100}" aria-hidden="true">${cells.map(([x, y, s, p, b, f]) => `<svg x="${x * 100}" y="${y * 100}" width="${s * 100}" height="${s * 100}" viewBox="0 0 100 100"><path d="M0 0h100v100H0z" fill="${C[b]}"/>${PART[p](C[b], C[f])}</svg>`).join('')}</svg>`;
+  document.body.insertAdjacentHTML('beforeend', tiles(3, 3, [[0, 0, 2, 'slice', 'cr', 'g2'], [2, 0, 1, 'ball', 'y', 'g2'], [2, 1, 1, 'diag', 'r', 'cr'], [0, 2, 1, 'arcs', 'r', 'cr'], [1, 2, 1, 'turbine', 'y', 'g2'], [2, 2, 1, 'stamp', 'cr', 'r']]));
+</script>
+</body>
+</html>

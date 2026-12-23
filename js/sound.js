@@ -1,5 +1,5 @@
-/* 示意音效：用 Web Audio 即時合成，不需要音檔。
- * 正式版：在 data.js 的 sound 加上 src:'audio/xxx.mp3'，就會改播實地錄音。
+/* 聲音：data.js 的聲音有 src（audio/s1.mp3）就播後龍實地錄音，沒有就用 Web Audio 即時合成的示意音效。
+ * 錄音用 tools/import-audio.ps1 轉檔＋接上；錄音載入失敗會自動改播合成音。
  * 兩種播放：play()＝一次只播一段；mix()＝混音台，多段同時播、各自音量。 */
 (function () {
   let ctx = null, master = null, analyser = null;
@@ -107,23 +107,35 @@
     }
   };
 
+  // 實地錄音：整段下載解碼後無縫循環（檔案頭尾已在轉檔時交叉淡化）
+  const recs = {};
+  function loadRec(src) {
+    if (!recs[src]) {
+      recs[src] = fetch(src).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then(ab => new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no)));
+      recs[src].catch(() => { delete recs[src]; });
+    }
+    return recs[src];
+  }
   function startCh(sound, vol) {
     init();
     const out = ctx.createGain(); out.gain.setValueAtTime(0.0001, ctx.currentTime);
     out.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol), ctx.currentTime + 0.5); out.connect(master);
-    let c;
+    const c = { out, nodes: [], timers: [], start: performance.now() };
+    const synth = () => { const y = synths[sound.synth](out); c.nodes.push(...y.nodes); c.timers.push(...y.timers); };
     if (sound.src) {
-      const a = new Audio(sound.src); a.loop = true; const s = ctx.createMediaElementSource(a); s.connect(out); a.play();
-      c = { out, nodes: [], timers: [], audio: a };
-    } else c = Object.assign({ out }, synths[sound.synth](out));
-    c.start = performance.now();
+      loadRec(sound.src).then(buf => {
+        if (ch[sound.id] !== c) return;            // 載入前就被停掉了
+        const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(out); s.start(); c.nodes.push(s);
+      }).catch(() => { if (ch[sound.id] === c) synth(); });   // 載不到（離線又沒快取）→ 改播合成音
+    } else synth();
     ch[sound.id] = c;
   }
   function stopCh(id) {
     const c = ch[id]; if (!c) return; delete ch[id];
     c.timers.forEach(t => clearTimeout(t.id));
     const t = ctx.currentTime; c.out.gain.cancelScheduledValues(t); c.out.gain.setValueAtTime(Math.max(0.0001, c.out.gain.value), t); c.out.gain.linearRampToValueAtTime(0.0001, t + 0.25);
-    setTimeout(() => { c.nodes.forEach(n => { try { n.stop(); } catch (e) {} }); if (c.audio) c.audio.pause(); c.out.disconnect(); }, 300);
+    setTimeout(() => { c.nodes.forEach(n => { try { n.stop(); } catch (e) {} }); c.out.disconnect(); }, 300);
   }
   function stopAll() { Object.keys(ch).forEach(stopCh); solo = null; }
 

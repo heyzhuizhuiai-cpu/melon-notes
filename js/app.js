@@ -16,6 +16,10 @@
     '小吃': '<path d="M3 11h18a9 8 0 0 1-18 0z"/><path d="M7 7.5l10-5M9 8l10-4"/>',
     '農產': '<path d="M2.5 8h19a9.5 9.5 0 0 1-19 0z"/><path d="M5.5 8a6.5 6.5 0 0 0 13 0"/><path d="M9 11v.5M12 12.5v.5M15 11v.5"/>'
   };
+  const recN = () => D.sounds.filter(s => s.src).length;      // 已換成實地錄音的段數
+  const recNote = () => recN() === D.sounds.length ? '聲音為後龍實地錄音。'
+    : recN() ? `${recN()} 段為後龍實地錄音，其餘 ${D.sounds.length - recN()} 段為示意音效（瀏覽器即時合成）。`
+    : '目前為示意音效（瀏覽器即時合成），正式版會換成後龍實地錄音。';
   const stampIcon = cat => `<svg class="stamp-ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[cat] || ICONS['農產']}</svg>`;
 
   /* ---------- 紀錄 ---------- */
@@ -32,7 +36,7 @@
     if (!st) { toast('找不到這個章碼，請再確認一次'); return false; }
     const o = load();
     if (o[id]) { showStamp(st, true); return false; }
-    o[id] = Date.now(); save(o); updateCount();
+    o[id] = Date.now(); save(o); updateCount(); if (gladFor === id) gladFor = null;
     showStamp(st, false); return true;
   }
   function addTask(id) {
@@ -75,7 +79,7 @@
       <rect x="150" y="150" width="142" height="132" rx="22" fill="#fff" opacity=".85"/>
       <text x="158" y="276" class="m-lbl">後龍街區</text>
       <g transform="translate(170,190)"><rect x="-9" y="-6" width="18" height="12" rx="3" fill="#1E2A1F"/><text x="-13" y="4" class="m-lm" text-anchor="end">後龍車站</text></g>
-      <g transform="translate(108,60)"><path d="M0 0v26" stroke="#1E2A1F" stroke-width="2"/><g class="m-mill"><path d="M0 0l-12-6M0 0l12-6M0 0v-13" stroke="#1E2A1F" stroke-width="2.4" stroke-linecap="round"/></g><text x="14" y="18" class="m-lm">好望角</text></g>
+      <g transform="translate(96,52)" fill="#1E2A1F"><path d="M-1 0h2l1 34h-4z"/><g class="m-mill">${[0, 120, 240].map(a => `<path d="M-1 0C-2.6-5-2-10 0-18 1.4-11 1.6-5 1 0z" transform="rotate(${a})"/>`).join('')}</g><circle r="2.4"/><text x="20" y="17" class="m-lm">好望角</text></g>
       <text x="96" y="404" class="m-lm">外埔漁港</text>
       <text x="300" y="300" class="m-lm" text-anchor="middle">灣寶</text>
       <text x="290" y="56" class="m-lm" text-anchor="middle">水尾</text>
@@ -85,67 +89,337 @@
     </svg>`;
   }
 
-  /* ---------- 西瓜圖（切西瓜、挑瓜共用） ---------- */
-  const melonWhole = () => `<svg class="melon" viewBox="-70 -55 140 110" aria-hidden="true">
-      <ellipse rx="62" ry="48" fill="#2E7D46" stroke="#1E2A1F" stroke-width="4"/>
-      <path d="M-40-34q-14 34 0 68M-14-46q-14 46 0 92M14-46q14 46 0 92M40-34q14 34 0 68" fill="none" stroke="#135E32" stroke-width="7" stroke-linecap="round"/>
-      <path d="M-2-46q4-10 12-8" fill="none" stroke="#1E2A1F" stroke-width="3" stroke-linecap="round"/></svg>`;
-  const slice = (flesh = '#E0636A', seeds = true) => `<path d="M-60 0A60 60 0 0 0 60 0Z" fill="${flesh}"/>
-      <path d="M-60 0A60 60 0 0 0 60 0" fill="none" stroke="#2E7D46" stroke-width="10"/><path d="M-53 2A53 53 0 0 0 53 2" fill="none" stroke="#F3F7E9" stroke-width="3"/>
-      ${seeds ? '<g fill="#1E2A1F"><ellipse cx="-24" cy="14" rx="2.6" ry="4.2"/><ellipse cx="0" cy="24" rx="2.6" ry="4.2"/><ellipse cx="24" cy="14" rx="2.6" ry="4.2"/><ellipse cx="-10" cy="36" rx="2.6" ry="4.2"/><ellipse cx="12" cy="36" rx="2.6" ry="4.2"/></g>' : ''}
-      <path d="M-60 0H60" stroke="#1E2A1F" stroke-width="3"/>`;
+  /* ---------- 旗幟方格（零件照 市集旗幟/flags.html） ---------- */
+  const C = { g2: '#2E7D46', g: '#6CAD32', r: '#E0636A', cr: '#FFFDF7', y: '#D5CB62', ink: '#1E2A1F' };
+  const PART = {
+    ball: (b, f) => `<circle cx="50" cy="50" r="36" fill="${f}"/><path d="${[-22.7, 0, 22.7].map(k => `M${50 + k} 10C${37.4 + k} 33.8 ${62.6 + k} 46.4 ${50 + k} 59S${42.8 + k} 78.8 ${50 + k} 90`).join('')}" fill="none" stroke="${b}" stroke-width="7"/>`,
+    diag: (b, f) => `<path d="M-10 110L110-10" stroke="${f}" stroke-width="22"/>`,
+    diag2: (b, f) => `<path d="M-10-10L110 110" stroke="${f}" stroke-width="22"/><path d="M55-10L110 45" stroke="${f}" stroke-width="10"/>`,
+    dot: (b, f) => `<circle cx="50" cy="50" r="30" fill="${f}"/>`,
+    ring: (b, f) => `<path d="M17 17h66v66h-66z" fill="${f}"/><circle cx="50" cy="50" r="19" fill="${b}"/>`,
+    bars: (b, f) => `<path d="M14 0h16v100h-16zM42 10h16v90h-16zM70 0h16v100h-16z" fill="${f}"/>`,
+    quarter: (b, f) => `<path d="M0 100V0A100 100 0 0 1 100 100z" fill="${f}"/>`,
+    arcs: (b, f) => `<g fill="none" stroke="${f}" stroke-width="11">${[28, 56, 84].map(r => `<path d="M0 ${100 - r}A${r} ${r} 0 0 1 ${r} 100"/>`).join('')}</g>`,
+    turbine: (b, f) => `<g fill="${f}"><path d="M46 40h8v60h-8z"/>${[12, 132, 252].map(a => `<path d="M46.2 4h7.6v36h-7.6z" transform="rotate(${a} 50 40)"/>`).join('')}<circle cx="50" cy="40" r="6.8"/></g>`,
+    stamp: (b, f) => `<g fill="none" stroke="${f}"><circle cx="50" cy="50" r="36" stroke-width="7"/><circle cx="50" cy="50" r="25" stroke-width="3" stroke-dasharray=".1 6" stroke-linecap="round"/></g><path d="M34 47A16 16 0 0 0 66 47z" fill="${f}"/>`,
+    slice: (b, f) => `<path d="M4 30A46 46 0 0 0 96 30z" fill="${C.g}"/><path d="M10.4 30A39.6 39.6 0 0 0 89.6 30z" fill="${C.cr}"/><path d="M14 30A36 36 0 0 0 86 30z" fill="${C.r}"/><g fill="${C.ink}">${[[38.5, 41, -15], [50, 48, 0], [61.5, 41, 15], [45, 57, -6], [55.5, 57, 7]].map(([x, y, a]) => `<rect x="${x - 2.2}" y="${y - 4}" width="4.4" height="8.5" rx="2.2" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g><path d="M0 82h100v18H0z" fill="${f}"/><path d="M55 100L100 55" stroke="${f}" stroke-width="11"/>`
+  };
+  // cells：[欄, 列, 大小, 零件, 底色, 圖色]
+  const tiles = (w, h, cells) => `<svg class="tile" viewBox="0 0 ${w * 100} ${h * 100}" aria-hidden="true">${cells.map(([x, y, s, p, b, f]) => `<svg x="${x * 100}" y="${y * 100}" width="${s * 100}" height="${s * 100}" viewBox="0 0 100 100"><path d="M0 0h100v100H0z" fill="${C[b]}"/>${PART[p](C[b], C[f])}</svg>`).join('')}</svg>`;
+
+  /* ---------- 西瓜圖（切西瓜、挑瓜共用；瓜紋同 Logo 的西瓜球） ---------- */
+  // 小瓜龍同款：深綠瓜身＋手繪波浪紋
+  let melonN = 0;
+  const melonWhole = () => { const id = 'mw' + melonN++; return `<svg class="melon" viewBox="-76 -88 152 162" aria-hidden="true">
+      <path d="M-2-62Q-4-76 8-81" fill="none" stroke="#1E2A1F" stroke-width="8" stroke-linecap="round"/>
+      <clipPath id="${id}"><ellipse rx="66" ry="63"/></clipPath><ellipse rx="66" ry="63" fill="#26753A"/>
+      <g clip-path="url(#${id})" fill="none" stroke="#145F35" stroke-width="10" stroke-linecap="round"><path d="M-14-62Q-50-44-44-14T-46 26-30 60M0-62Q-16-30-6-8T-12 30-2 64M14-62Q40-40 34-12T38 24 24 60M44-50Q66-20 58 6T54 40"/></g>
+      <path d="M-49-19Q-41-39-24-48" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8"/>
+      <ellipse rx="66" ry="63" fill="none" stroke="#1E2A1F" stroke-width="7"/></svg>`; };
+  const slice = (flesh = '#E0636A', seeds = true) => `<path d="M-62 0A62 62 0 0 0 62 0Z" fill="#26753A"/><path d="M-54 0A54 54 0 0 0 54 0Z" fill="#F3F7E9"/><path d="M-49 0A49 49 0 0 0 49 0Z" fill="${flesh}"/>
+      ${seeds ? `<g fill="#1E2A1F">${[[-26, 13, 20], [0, 13, 0], [26, 13, -20], [-13, 29, 10], [13, 29, -10]].map(([x, y, a]) => `<path d="M0-5Q4.4 3 0 5-4.4 3 0-5z" transform="translate(${x} ${y}) rotate(${a})"/>`).join('')}</g>` : ''}
+      <path d="M-62 0A62 62 0 0 0 62 0Z" fill="none" stroke="#1E2A1F" stroke-width="4" stroke-linejoin="round"/>`;
+
+  /* ---------- 每家店的招牌品項插圖（也是集章圖案） ---------- */
+  const ink = 'stroke="#1E2A1F" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+  const wedge = (x, y, k = 1, a = 0) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})"><path d="M-20 0A20 20 0 0 0 20 0Z" fill="#6CAD32"/><path d="M-14 0A14 14 0 0 0 14 0Z" fill="#E0636A" stroke="none"/><path d="M-6 5v2M0 7v2M6 5v2" stroke-width="3"/></g>`;
+  // 瓜紋：順著瓜形、往上下兩端收攏的深色條紋（rx、ry 是瓜的半徑）
+  const rind = (rx, ry, c) => { const cr = (a, b) => [1, -1].map(s => `<path d="M0-${ry}A${rx * a} ${ry} 0 0 ${s > 0 ? 1 : 0} 0 ${ry}A${rx * b} ${ry} 0 0 ${s > 0 ? 0 : 1} 0-${ry}z" fill="${c}"/>`).join(''); return `<path d="M0-${ry}Q${rx * .2} 0 0 ${ry}Q${-rx * .2} 0 0-${ry}z" fill="${c}"/>${cr(.56, .34)}${cr(.96, .78)}`; };
+  const FOOD = {
+    MN01: `<path d="M58 30L66 6h12" fill="none"/><path d="M28 38h44l-6 50H34z" fill="#E0636A"/><path d="M22 38a28 22 0 0 1 56 0z" fill="#fff"/><path d="M36 24l10-12 6 14z" fill="#D5CB62"/><path d="M38 52l2 22" stroke="#fff" fill="none"/>`,
+    MN02: `<path d="M24 20h50c0 26-9 38-25 38S24 46 24 20z" fill="#fff"/><path d="M27 34h44c-3 16-10 24-22 24S30 50 27 34z" fill="#E0636A" stroke="none"/><path d="M24 20h50c0 26-9 38-25 38S24 46 24 20zM49 58v28M33 88h32" fill="none"/>${wedge(74, 20, .8, -30)}<path d="M42 42v1M52 46v1" stroke="#fff"/>`,
+    MN03: `<ellipse cx="50" cy="55" rx="42" ry="35" fill="#8CC766"/><g transform="translate(50 55)" stroke="none">${rind(41, 34, '#2E7D46')}</g><ellipse cx="50" cy="55" rx="42" ry="35" fill="none"/><path d="M50 20q-1-10 9-13" fill="none"/>`,
+    MN04: `<path d="M16 44h50v22a20 20 0 0 1-20 20H36a20 20 0 0 1-20-20z" fill="#fff"/><path d="M66 50h6a10 10 0 0 1 0 20h-7" fill="none"/><path d="M20 50h42v5H20z" fill="#8A5A3C" stroke="none"/><path d="M30 32q-6-7 0-14M44 32q-6-7 0-14" fill="none"/>${wedge(72, 26, .85, 20)}`,
+    MN05: `<path d="M28 30l4-16 10 12M60 26l10-12 4 16" fill="#E0636A"/><path d="M12 68a38 42 0 0 1 76 0q0 12-10 12H22q-10 0-10-12z" fill="#A9C95B"/><path d="M26 42l44 36M46 28l38 32M74 42L30 78M54 28L16 60" fill="none" stroke="#2E7D46" stroke-width="3"/><path d="M40 60v3M60 60v3" stroke-width="6"/>`,
+    MN06: `<path d="M16 40h68v44H16z" fill="#D5CB62"/><path d="M10 28h80v14H10z" fill="#E0636A"/><path d="M44 28h12v56H44z" fill="#fff"/><path d="M50 28C30 26 26 8 38 10s12 18 12 18 0-16 12-18 8 16-12 18z" fill="#6CAD32"/>`,
+    MN07: `<path d="M20 52C18 30 34 12 50 12s32 18 30 40z" fill="#fff"/><path d="M27 34c6-14 14-22 23-22s18 8 23 22c-6 8-10-2-16 4s-10-4-16 2-10 0-14-6z" fill="#E0636A"/><path d="M12 52h76c0 20-14 30-28 30H40C26 82 12 72 12 52z" fill="#7FAFC6"/><path d="M36 90h28" fill="none"/>`,
+    MN08: `<path d="M10 46h80c0 24-16 38-30 38H40C26 84 10 70 10 46z" fill="#2E7D46"/><ellipse cx="50" cy="46" rx="40" ry="14" fill="#F3E3B4"/><path d="M30 44q8-10 18-4t16 4" fill="#fff"/><circle cx="62" cy="46" r="5" fill="#E0636A"/><circle cx="42" cy="51" r="5" fill="#E0636A"/><path d="M70 36L86 12" fill="none"/>`,
+    MN09: `<path d="M34 24q-6-6 0-13M50 22q-6-6 0-13" fill="none"/><path d="M58 46l14-26 6 10 12-2-12 20z" fill="#7FAFC6"/><path d="M10 46h80c0 24-16 38-30 38H40C26 84 10 70 10 46z" fill="#457E9A"/><path d="M14 46h72" stroke="#fff"/><path d="M10 46h80" fill="none"/><path d="M28 62q6-6 12 0t12 0 12 0 8-2" fill="none" stroke="#fff" stroke-width="3"/>`,
+    MN10: `<path d="M40 10h20v14H40z" fill="#fff"/><path d="M40 24h20q12 8 12 22v36a6 6 0 0 1-6 6H34a6 6 0 0 1-6-6V46q0-14 12-22z" fill="#E0636A"/><path d="M28 50h44v22H28z" fill="#fff"/><path d="M50 68q-12-4-8-14 12 0 8 14zM52 68q12-2 9-11-9 0-9 11z" fill="#6CAD32" stroke-width="3"/>`,
+    MN11: `<path d="M22 50a28 34 0 0 1 56 0" fill="none"/>${wedge(38, 34, 1, 12)}${wedge(62, 36, 1, -14)}<path d="M12 50h76l-8 34H20z" fill="#D9A55B"/><path d="M16 66h68M36 50l4 34M64 50l-4 34" fill="none" stroke-width="3"/>`,
+    MN12: `<path d="M30 30h40l-4 58H34z" fill="#fff"/><path d="M31 42h38l-3 46H34z" fill="#D5CB62" stroke="none"/><path d="M32 60h36l-2 28H34z" fill="#E0636A" stroke="none"/><path d="M30 30h40l-4 58H34z" fill="none"/><path d="M50 56L66 14" fill="none"/><path d="M44 16q22-18 42 10z" fill="#6CAD32"/>`
+  };
+  const food = id => `<svg class="food" viewBox="0 0 100 100" aria-hidden="true"><g ${ink}>${FOOD[id]}</g></svg>`;
+
+  /* ---------- 首頁：從海邊走到瓜田的集章地圖 ---------- */
+  const WALK = ['MN04', 'MN09', 'MN02', 'MN05', 'MN08', 'MN01', 'MN07', 'MN10', 'MN12', 'MN06', 'MN11', 'MN03'];
+  const WKEY = 'mn-want-v1';
+  const walkXY = i => { const r = Math.floor(i / 3), c = r % 2 ? 2 - i % 3 : i % 3; return [[64, 180, 296][c], [96, 276, 446, 614][r] + (c === 1 ? 12 : 0)]; };
+  const nextStop = () => { const o = load(), w = get(WKEY); return WALK.find(id => w[id] && !o[id]) || WALK.find(id => !o[id]); };
+  /* 地圖景物：連排街屋、田裡的西瓜（同色系、無黑框） */
+  const shop = (x, w, h, top, wall, awn) => {
+    const b = 401, y = b - h, m = x + w / 2, n = 4, a = w / n;
+    const roof = { arch: `<path d="M${x} ${y + 1}v-4h${w * .22}q${w * .06}-9 ${w * .28}-9t${w * .28} 9h${w * .22}v4z" fill="${wall}"/><circle cx="${m}" cy="${y - 4}" r="2.2" fill="#F8F1DC"/>`,
+      flat: `<path d="M${x} ${y + 1}v-5h5v2h${w - 10}v-2h5v5z" fill="${wall}"/>`,
+      tile: `<path d="M${x - 1} ${y + 2}l5-9h${w - 8}l5 9z" fill="#C98F7C"/>` }[top];
+    return `<g>${roof}<path d="M${x} ${y}h${w}v${h}h-${w}z" fill="${wall}"/><path d="M${x} ${y + 1}h${w}v2.500h-${w}z" fill="#BFA874" opacity=".6"/>
+      ${[x + w * .28, x + w * .72].map(c => `<path d="M${c - 3.5} ${y + 15}v-5a3.5 3.5 0 0 1 7 0v5z" fill="#F8F1DC"/><path d="M${c} ${y + 7}v8" stroke="${wall}"/>`).join('')}
+      <path d="M${x + 4} ${b - 10}h${w - 8}v10h-${w - 8}z" fill="#A98F5E"/><path d="M${m - 3} ${b - 10}h6v10h-6z" fill="#F8F1DC"/>
+      ${Array.from({ length: n }, (_, i) => `<path d="M${x + i * a} ${b - 17}h${a}v5a${a / 2} ${a / 2} 0 0 1-${a} 0z" fill="${i % 2 ? '#F8F1DC' : awn}"/>`).join('')}</g>`;
+  };
+  const street = () => [[30, 34, 36, 'tile', '#DCC892', '#D98F86'], [64, 32, 38, 'arch', '#E4D3A2', '#8FAF7A'], [96, 34, 34, 'flat', '#D5BF87', '#D98F86'], [130, 32, 29, 'flat', '#E4D3A2', '#7FA3B0'], [162, 36, 29, 'tile', '#D9C48D', '#D98F86'], [198, 32, 29, 'flat', '#E4D3A2', '#8FAF7A'], [230, 34, 36, 'tile', '#D5BF87', '#7FA3B0'], [264, 32, 38, 'arch', '#E4D3A2', '#D98F86'], [296, 34, 34, 'flat', '#DCC892', '#8FAF7A']].map(a => shop(...a)).join('');
+  const leaf = (x, y, a, k) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})"><path d="M0 0C-5-3-9-3-10-8-6-9-5-10-7-15-2-15-1-17 0-21 1-17 2-15 7-15 5-10 6-9 10-8 9-3 5-3 0 0z" fill="#5E9A48"/><path d="M0 0v-15M0-6l-5-3M0-6l5-3" fill="none" stroke="#9CC46C" stroke-width="1.2" stroke-linecap="round"/></g>`;
+  const fieldMelon = (x, y, k, f = 1) => `<g transform="translate(${x} ${y}) scale(${k * f} ${k})"><path d="M-34 14h66" stroke="#7DA94F" stroke-width="4" stroke-linecap="round"/>
+      <path d="M0-14q-1-7-8-7t-13 6-12 3" fill="none" stroke="#4F8F45" stroke-width="2.4" stroke-linecap="round"/>${leaf(-17, -13, -20, .62)}
+      <ellipse rx="19" ry="15" fill="#8CC766"/>${rind(19, 15, '#3F7F45')}
+      <g transform="translate(30 6) rotate(-8)"><path d="M-11-4A11 11 0 0 0 11-4z" fill="#4F8F45"/><path d="M-9-4A9 9 0 0 0 9-4z" fill="#F3F7E9"/><path d="M-7.5-4A7.5 7.5 0 0 0 7.5-4z" fill="#DE7B7F"/></g></g>`;
+  const mill = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})" fill="#fff"><path d="M-2.5 0h5v44h-5z"/><g class="spin">${[0, 120, 240].map(a => `<path d="M-2.5 0L0-26 2.5 0z" transform="rotate(${a})"/>`).join('')}</g><circle r="3.5"/></g>`;
+  const trail = 'M-36 98C10 86 34 96 64 96S140 108 180 108 260 96 296 96C398 96 398 276 296 276S220 288 180 288 100 276 64 276C-38 276-38 446 64 446S140 458 180 458 260 446 296 446C398 446 398 614 296 614S220 626 180 626 100 614 64 614';
+  function walkMap() {
+    const o = load(), w = get(WKEY), nx = nextStop(), cur = S.playing();
+    const pos = (x, y) => `left:${(x / 3.6).toFixed(2)}%;top:${(y / 7.06).toFixed(2)}%`;
+    return `<div class="walk">
+      <svg viewBox="0 0 360 706" aria-hidden="true">
+        <path d="M0 0h360v706H0z" fill="#F1E6C8"/>
+        <path d="M0 0h360v196q-90 10-180 0T0 196z" fill="#E3CE98"/>
+        <path d="M0 0h360v189q-90 9-180 0T0 189z" fill="#3F7690"/>
+        <g fill="none" stroke="#6496AD" stroke-width="2.5" stroke-linecap="round">${[[92, 24], [222, 22], [262, 50], [20, 52], [96, 66], [282, 20]].map(([x, y]) => `<path d="M${x} ${y}q6-6 12 0t12 0 12 0"/>`).join('')}</g>
+        ${mill(150, 34, .85)}${mill(176, 26, 1.05)}
+        <path d="M224 70h34l-7 11h-20z" fill="#fff"/><path d="M240 68V48l14 20z" fill="#E98A8F"/>
+        <g transform="translate(0 30)"><path d="M0 201h360" stroke="#BFAE80" stroke-width="3"/><path d="M0 201h360" stroke="#BFAE80" stroke-width="9" stroke-dasharray="3 9"/>
+        <path d="M104 177h96q15 4 15 21H104z" fill="#fff"/><path d="M104 191h110" stroke="#3F7690" stroke-width="4"/><path d="M110 183h10M125 183h10M147 183h10M162 183h10M184 183h14" stroke="#3F7690" stroke-width="5"/><path d="M141 177v21" stroke="#BFAE80" stroke-width="2"/><path d="M178 177v21" stroke="#BFAE80" stroke-width="2"/></g>
+        ${street()}
+        <path d="M0 401h360" stroke="#CDBA88" stroke-width="3"/>
+        <g transform="translate(0 62)"><path d="M0 480q90-12 180 0t180 0v220H0z" fill="#9CC46C"/>
+        <g fill="none" stroke="#86B255" stroke-width="5" stroke-linecap="round"><path d="M0 506q90-12 180 0t180 0M0 534q90-12 180 0t180 0M0 562q90-12 180 0t180 0M0 590q90-12 180 0t180 0M0 618q90-12 180 0t180 0M0 646q90-12 180 0t180 0"/></g></g>
+        ${fieldMelon(116, 555, .9)}${fieldMelon(252, 555, .9, -1)}
+        <path id="road" d="${trail}" fill="none" stroke="#fff" stroke-width="15"/><path d="${trail}" fill="none" stroke="#D9B98A" stroke-width="3" stroke-dasharray="1 10" stroke-linecap="round"/>
+      </svg>
+
+
+      <b class="zone" style="${pos(14, 14)}">海邊</b><b class="zone" style="${pos(14, 200)}">車站街區</b><b class="zone" style="${pos(14, 545)}">瓜田</b>
+      ${[['s2', 334, 26], ['s5', 240, 217], ['s4', 184, 556]].map(([id, x, y]) => { const s = D.sounds.find(k => k.id === id); return `<button class="hear${cur === id ? ' on' : ''}" data-play="${id}" style="${pos(x, y)}" aria-label="${cur === id ? '停止' : '聽'}${esc(s.name)}"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke-width="2"/></svg></button>`; }).join('')}
+      ${WALK.map((id, i) => { const s = byId(id), [x, y] = walkXY(i); return `<button class="spot${i < 3 ? ' sea' : ''}${o[id] ? ' on' : ''}${id === nx ? ' next' : ''}" data-spot="${id}" style="${pos(x, y)}" aria-label="${esc(s.name)}${o[id] ? '，已蓋章' : ''}${w[id] ? '，想吃' : ''}"><i>${food(id)}</i><span>${w[id] ? '<em>♥</em>' : ''}${esc(s.name)}</span>${o[id] ? '<u>✓</u>' : ''}</button>`; }).join('')}
+      <button class="drg" id="drg" aria-label="戳一下小瓜龍"><span class="drg-b"><img src="assets/xiaogualong.png" alt=""><svg viewBox="0 0 1035 1121" aria-hidden="true"><g fill="#26753A"><ellipse cx="388" cy="563" rx="66" ry="45"/><ellipse cx="572" cy="593" rx="66" ry="45"/></g><path d="M334 562q54 40 110 6M518 592q54 40 110 6" fill="none" stroke="#000" stroke-width="24" stroke-linecap="round"/></svg></span><span class="zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span></button><p class="drg-say" id="drgSay" role="status" hidden></p>
+    </div>`;
+  }
+  /* ---------- 地圖上的小瓜龍：戳牠會說話；蓋章後沿小路走到下一站 ---------- */
+  let dragonAt = null, dragonRaf = 0, sayTimer = 0, sayN = 0;
+  const restXY = id => { const [x, y] = walkXY(WALK.indexOf(id)); return [x + 34, y - 36]; };
+  const putDragon = (x, y) => { const d = $('#drg'); if (d) { d.style.left = (x / 3.6) + '%'; d.style.top = (y / 7.06) + '%'; } };
+  function dragonTalk(text) {
+    const d = $('#drg'), b = $('#drgSay'), w = $('.walk'); if (!d || !b) return;
+    b.textContent = text; b.hidden = false;
+    const top = d.offsetTop, cx = d.offsetLeft + d.offsetWidth / 2, half = b.offsetWidth / 2, x = Math.max(half + 8, Math.min(w.clientWidth - half - 8, cx));
+    const up = Math.max(4, top - 10 - b.offsetHeight), above = top - b.offsetHeight > -4;
+    b.style.left = x + 'px'; b.style.top = (above ? up : top + d.offsetHeight + 8) + 'px';
+    b.classList.toggle('below', !above); b.style.setProperty('--tip', (cx - x + half) + 'px');
+    clearTimeout(sayTimer); sayTimer = setTimeout(() => { b.hidden = true; }, 3200);
+  }
+  // 標了「想吃」：關掉小卡後開心轉圈
+  let gladFor = null;
+  function cheerDragon() {
+    const d = $('#drg'), s = byId(gladFor); gladFor = null; if (!d || !s) return;
+    d.classList.remove('spin2'); void d.offsetWidth; d.classList.add('spin2'); setTimeout(() => d.classList.remove('spin2'), 1000);
+    dragonTalk('耶！記下來了，好想吃～');
+  }
+  // 20 秒沒人碰就打瞌睡；戳牠、牠要走路或打開小卡才會醒
+  const DOZE = 20000; let dozeTimer = 0;
+  const isDozing = () => !!$('#drg.doze');
+  function wakeDragon() { const d = $('#drg'); if (d) { d.classList.remove('doze'); d.setAttribute('aria-label', '戳一下小瓜龍'); } stayAwake(); }
+  function stayAwake() {
+    clearTimeout(dozeTimer); if (!$('#drg') || isDozing()) return;
+    dozeTimer = setTimeout(() => {
+      const d = $('#drg'); if (!d) return;
+      if (!modal.hidden || d.classList.contains('walking')) return stayAwake();
+      $('#drgSay').hidden = true; d.classList.remove('poke', 'spin2'); d.classList.add('doze'); d.classList.toggle('edge', parseFloat(d.style.left) > 80); d.setAttribute('aria-label', '小瓜龍睡著了，戳一下叫醒牠');
+    }, DOZE);
+  }
+  ['pointerdown', 'keydown', 'scroll'].forEach(e => addEventListener(e, stayAwake, { passive: true }));
+  function pokeDragon() {
+    const d = $('#drg'), s = byId(nextStop()), slept = isDozing(); wakeDragon();
+    d.classList.remove('poke'); void d.offsetWidth; d.classList.add('poke');
+    S.knock(330 + Math.random() * 120, 0.09, 0.2); buzz(20);
+    if (slept) return dragonTalk('呼…啊！我沒有睡著喔！');
+    dragonTalk(!s ? '12 家都吃完了，好飽～' : sayN % 2 ? dragonLines[(sayN >> 1) % dragonLines.length] : "下一站來吃這家！");
+    sayN++;
+  }
+  function walkDragon() {
+    const d = $('#drg'); if (!d) return;
+    cancelAnimationFrame(dragonRaf); d.classList.remove('walking', 'flip'); wakeDragon();
+    const to = nextStop() || dragonAt || WALK[WALK.length - 1], from = dragonAt;
+    if (!from || from === to) { dragonAt = to; putDragon(...restXY(to)); if (modal.hidden && gladFor) { d.scrollIntoView({ block: 'nearest' }); cheerDragon(); } return; }
+    putDragon(...restXY(from));
+    if (!modal.hidden) return;                                  // 視窗關掉後才出發
+    const arrive = () => { dragonAt = to; d.classList.remove('walking', 'flip'); putDragon(...restXY(to)); const s = byId(nextStop()); if (gladFor) return cheerDragon(); dragonTalk(s ? "到了，來吃這家！" : '12 家都吃完了，好飽～'); };
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $(`[data-spot="${to}"]`).scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
+    if (still) return arrive();
+    // 在小路上找出兩家店的位置
+    const road = $('#road'), len = road.getTotalLength(), near = id => { const [x, y] = walkXY(WALK.indexOf(id)); let best = 0, m = 1e9; for (let i = 0; i <= len; i += 4) { const p = road.getPointAtLength(i), k = (p.x - x) ** 2 + (p.y - y) ** 2; if (k < m) { m = k; best = i; } } return best; };
+    const a = near(from), b = near(to), ms = Math.min(3200, 900 + Math.abs(b - a) * 3), off = 34, t0 = performance.now(); let px = null;
+    d.classList.add('walking');
+    const step = now => {
+      const t = Math.min(1, Math.max(0, (now - t0) / ms)), e = t < .5 ? 2 * t * t : 1 - (1 - t) * (1 - t) * 2, p = road.getPointAtLength(a + (b - a) * e), side = Math.max(0, 1 - Math.min(t, 1 - t) * 6);
+      const x = Math.max(20, Math.min(340, p.x + off * side)); if (px !== null && Math.abs(x - px) > .2) d.classList.toggle('flip', x < px); px = x;
+      putDragon(x, p.y - 14 - 22 * side);
+      if (t < 1) dragonRaf = requestAnimationFrame(step); else arrive();
+    };
+    dragonRaf = requestAnimationFrame(step);
+  }
+
+  function spotSheet(id) {
+    const s = byId(id), on = !!load()[id], w = !!get(WKEY)[id];
+    openModal(`<div class="sheet-in"><div class="sheet-pic">${food(id)}</div>
+      <div><h2 id="modalT">${esc(s.name)}</h2><p class="item">${esc(s.item)}</p><p class="meta">${esc(s.cat)}・${esc(s.hours)}</p></div></div>
+      <div class="sheet-btn"><button class="btn ghost" id="want" aria-pressed="${w}">${w ? '♥ 已加入想吃' : '♡ 想吃'}</button>
+      ${on ? '<span class="got">✔ 已蓋章</span>' : '<button class="btn" id="sheetStamp">模擬到店蓋章</button>'}</div>
+      <p class="sheet-n">店家與品項皆為示意</p>`, true);
+    modal.classList.add('sheet');
+    $('#want').onclick = () => { const o = get(WKEY); if (o[id]) { delete o[id]; gladFor = null; } else { o[id] = 1; gladFor = id; } put(WKEY, o); buzz(20); render(); spotSheet(id); };
+    const b = $('#sheetStamp'); if (b) b.onclick = () => addStamp(id);
+  }
 
   const dragonLines = ['我頭上的紅色小角，代表「後龍」！', '拍拍西瓜，「咚～」低沉的比較熟喔', '旁邊的黃色閃電，是我的「聲」音！', '要慢，也要漫。', '集滿 6 章可以換 30 元抵用券！', '今天的海風有點鹹鹹的～', '去「玩瓜」挑一顆好瓜給我吃！', '我是西瓜，不是恐龍啦。'];
+
+  /* ---------- 滑著切西瓜（手感同市集官網：沿著劃的線切開，可以一直切） ---------- */
+  const CUT = { rx: 67, ry: 64, cy: 9, max: 32 };
+  const cutArt = () => {
+    const e = (k, c) => `<ellipse cy="${CUT.cy}" rx="${CUT.rx * k}" ry="${CUT.ry * k}" fill="${c}"/>`;
+    const seeds = [[7, .56, 0], [4, .27, 40]].map(([n, r, o]) => Array.from({ length: n }, (_, i) => { const a = (360 / n * i + o) * Math.PI / 180; return `<path d="M0-5Q4.4 3 0 5-4.4 3 0-5z" transform="translate(${(Math.cos(a) * CUT.rx * r).toFixed(1)} ${(CUT.cy + Math.sin(a) * CUT.ry * r).toFixed(1)}) rotate(${(a * 180 / Math.PI - 90).toFixed(0)})"/>`; }).join('')).join('');
+    return `<svg class="cut-svg" id="cutSvg" viewBox="-130 -86 260 172" aria-hidden="true">
+      <defs><g id="flesh">${e(1.02, '#26753A')}${e(.9, '#F3F7E9')}${e(.84, '#E0636A')}<g fill="#1E2A1F">${seeds}</g></g></defs>
+      <g id="cutWhole" transform="translate(0 9)"><g class="pc">${melonWhole().replace('class="melon" viewBox', 'x="-76" y="-88" width="152" height="162" viewBox')}</g></g>
+      <path class="cut-tip" id="cutTip" d="M-52 26L52-10"/><g id="cutPieces"></g><path id="cutTrail" fill="#1E2A1F"/></svg>`;
+  };
+  function cutGame() {
+    const z = $('#cutzone'), svg = $('#cutSvg'), box = $('#cutPieces'), whole = $('#cutWhole'), trailEl = $('#cutTrail');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, NS = 'http://www.w3.org/2000/svg';
+    let ps = [], cuts = 0, uid = 0, trail = [], from = null, raf = 0;
+    const toSvg = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y]; };
+    const area = p => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2;
+    const mid = p => { let x = 0, y = 0; const A = area(p); p.forEach((a, i) => { const b = p[(i + 1) % p.length], c = a[0] * b[1] - b[0] * a[1]; x += (a[0] + b[0]) * c; y += (a[1] + b[1]) * c; }); return [x / 6 / A, y / 6 / A]; };
+    function piece(poly, at) {
+      const c = mid(poly), id = 'cp' + uid++, d = 'M' + poly.map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L') + 'z', g = document.createElementNS(NS, 'g');
+      g.setAttribute('class', 'pc');
+      g.innerHTML = `<clipPath id="${id}"><path d="${d}"/></clipPath><use href="#flesh" clip-path="url(#${id})"/><path d="${d}" fill="none" stroke="#1E2A1F" stroke-width="4.4" stroke-linejoin="round"/>`;
+      box.appendChild(g);
+      // x、y、r：現在的位移和角度；tx、ty、tr：要去的位置；h：跳起來的高度
+      const s = at ? at(c) : { x: 0, y: 0, r: 0 };
+      const q = { poly, c, g, x: s.x, y: s.y, r: s.r, tx: s.x, ty: s.y, tr: s.r, h: 0, vh: 0 }; draw(q); return q;
+    }
+    const draw = q => q.g.setAttribute('transform', `translate(${(q.x + q.c[0]).toFixed(2)} ${(q.y + q.c[1] - q.h).toFixed(2)}) rotate(${q.r.toFixed(2)}) translate(${-q.c[0]} ${-q.c[1]})`);
+    const world = (q, p) => { const a = q.r * Math.PI / 180, x = p[0] - q.c[0], y = p[1] - q.c[1]; return [x * Math.cos(a) - y * Math.sin(a) + q.c[0] + q.x, x * Math.sin(a) + y * Math.cos(a) + q.c[1] + q.y]; };
+    // 用直線 a→b 把一塊切成兩塊；沒切到就回傳 null
+    function split(q, a, b, L) {
+      const n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L], w = q.poly.map(p => world(q, p)), side = w.map(p => (p[0] - a[0]) * n[0] + (p[1] - a[1]) * n[1]), out = [[], []], hit = [];
+      q.poly.forEach((p, i) => {
+        const j = (i + 1) % q.poly.length, s = side[i], t = side[j]; out[s >= 0 ? 0 : 1].push(p);
+        if ((s >= 0) !== (t >= 0)) { const k = s / (s - t), m = [p[0] + (q.poly[j][0] - p[0]) * k, p[1] + (q.poly[j][1] - p[1]) * k]; out[0].push(m); out[1].push(m); hit.push(world(q, m)); }
+      });
+      if (hit.length !== 2 || out.some(o => o.length < 3 || Math.abs(area(o)) < 40)) return null;
+      const m = [(hit[0][0] + hit[1][0]) / 2, (hit[0][1] + hit[1][1]) / 2], along = ((m[0] - a[0]) * (b[0] - a[0]) + (m[1] - a[1]) * (b[1] - a[1])) / L;
+      return along < -14 || along > L + 14 ? null : { out, m };            // 劃短一點也算，但不會切到遠處的瓜
+    }
+    function slash(a, b) {
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 12) return false;
+      const fresh = !ps.length;
+      if (fresh) ps = [piece(Array.from({ length: 72 }, (_, i) => { const t = i / 36 * Math.PI; return [Math.cos(t) * CUT.rx, CUT.cy + Math.sin(t) * CUT.ry]; }))];
+      const next = [], marks = [];
+      ps.forEach(q => {
+        const s = ps.length + marks.length < CUT.max ? split(q, a, b, L) : null; if (!s) return next.push(q);
+        marks.push(s.m); q.g.remove();
+        s.out.forEach(o => next.push(piece(o, c => { const w = world(q, c); return { x: w[0] - c[0], y: w[1] - c[1], r: q.r }; })));
+      });
+      if (!marks.length) { if (fresh) { ps[0].g.remove(); ps = []; } return false; }
+      ps = next; cuts++; whole.style.display = $('#cutTip').style.display = 'none';
+      // 刀痕兩邊的瓜各自往外推開
+      const n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L], push = Math.max(2.5, 9 - cuts * 1.3);
+      ps.forEach(q => {
+        const x = q.c[0] + q.tx, y = q.c[1] + q.ty, s = (x - a[0]) * n[0] + (y - a[1]) * n[1] >= 0 ? 1 : -1;
+        q.tx = Math.max(-112, Math.min(112, x + n[0] * s * push)) - q.c[0]; q.ty = Math.max(-68, Math.min(68, y + n[1] * s * push)) - q.c[1]; q.tr += s * (1 + Math.random() * 2);
+      });
+      S.crack(); buzz([30, 30, 60]); if (!calm) marks.slice(0, 4).forEach(burst);
+      if (cuts === 1) {
+        const c = get(CKEY); c.n = (c.n || 0) + 1; put(CKEY, c);
+        $('#cutFact').textContent = D.cutFacts[(c.n - 1) % D.cutFacts.length]; $('#cutAgain').hidden = false;
+      }
+      const full = ps.length >= CUT.max; $('#cutCount').textContent = full ? '切成西瓜丁啦！' : `喀嚓！${ps.length} 塊了`; $('#cutBtn').disabled = full;
+      kick(); return true;
+    }
+    function burst(m) {
+      const r = z.getBoundingClientRect(), p = new DOMPoint(m[0], m[1]).matrixTransform(svg.getScreenCTM());
+      for (let i = 0; i < 8; i++) {
+        const s = document.createElement('i'); s.className = 'seed' + (i % 2 ? ' juice' : ''); s.style.left = p.x - r.left + 'px'; s.style.top = p.y - r.top + 'px';
+        s.style.setProperty('--dx', (Math.random() * 180 - 90) + 'px'); s.style.setProperty('--dy', (-30 - Math.random() * 80) + 'px'); s.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg');
+        z.appendChild(s); setTimeout(() => s.remove(), 1100);
+      }
+    }
+    // 一刀劃過最大那塊的中心（按鈕、鍵盤用）
+    function autoCut() {
+      const big = ps.slice().sort((p, q) => Math.abs(area(q.poly)) - Math.abs(area(p.poly)))[0], c = big ? world(big, big.c) : [0, CUT.cy];
+      for (let i = 0; i < 8; i++) { const t = Math.random() * Math.PI, d = [Math.cos(t) * 40, Math.sin(t) * 40]; if (slash([c[0] - d[0], c[1] - d[1]], [c[0] + d[0], c[1] + d[1]])) return; }
+    }
+    function reset() {
+      ps.forEach(q => q.g.remove()); ps = []; cuts = 0; whole.style.display = $('#cutTip').style.display = '';
+      whole.classList.remove('in'); void whole.getBoundingClientRect(); whole.classList.add('in');
+      $('#cutBtn').disabled = false; $('#cutAgain').hidden = true; $('#cutFact').textContent = '換一顆新的，再劃一刀！'; $('#cutCount').textContent = `你已經切了 ${get(CKEY).n || 0} 顆瓜`;
+    }
+    // 畫面只在有東西在動時才更新
+    const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    function tick() {
+      raf = 0; if (!svg.isConnected) return;
+      let busy = false; const now = performance.now(), k = calm ? 1 : .2;
+      ps.forEach(q => {
+        q.x += (q.tx - q.x) * k; q.y += (q.ty - q.y) * k; q.r += (q.tr - q.r) * k;
+        if (q.h > 0 || q.vh > 0) { q.h += q.vh; q.vh -= .5; if (q.h <= 0) q.h = q.vh = 0; }
+        if (q.h > 0 || Math.abs(q.tx - q.x) + Math.abs(q.ty - q.y) + Math.abs(q.tr - q.r) > .05) busy = true; draw(q);
+      });
+      trail = trail.filter(p => now - p.t < 160); trailEl.setAttribute('d', blade(trail)); if (trail.length) busy = true;
+      if (busy) kick();
+    }
+    // 刀痕：頭粗尾細，跟著手指
+    function blade(t) {
+      if (t.length < 2) return ''; const l = [], r = [];
+      t.forEach((p, i) => { const a = t[Math.max(0, i - 1)], b = t[Math.min(t.length - 1, i + 1)], d = Math.hypot(b.x - a.x, b.y - a.y) || 1, w = 2.6 * i / (t.length - 1), nx = -(b.y - a.y) / d * w, ny = (b.x - a.x) / d * w; l.push(`${(p.x + nx).toFixed(1)} ${(p.y + ny).toFixed(1)}`); r.unshift(`${(p.x - nx).toFixed(1)} ${(p.y - ny).toFixed(1)}`); });
+      return 'M' + l.concat(r).join('L') + 'z';
+    }
+    z.addEventListener('pointerdown', e => { if (!e.isPrimary || e.button) return; from = toSvg(e); trail = [{ x: from[0], y: from[1], t: performance.now() }]; from.el = e.target.closest('.pc'); try { z.setPointerCapture(e.pointerId); } catch (x) {} });
+    z.addEventListener('pointermove', e => { if (!from || !e.isPrimary) return; const p = toSvg(e); trail.push({ x: p[0], y: p[1], t: performance.now() }); kick(); });
+    z.addEventListener('pointerup', e => {
+      if (!from || !e.isPrimary) return; const a = from, b = toSvg(e); from = null;
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) >= 12) { slash(a, b); return; }
+      const q = ps.find(p => p.g === a.el); if (q) { q.vh = calm ? 0 : 4; S.knock(330, .09, .2); kick(); }       // 點一下瓜塊會跳
+      else if (a.el) { $('#cutFact').textContent = '在我身上劃一刀！'; S.knock(200, .2, .5); }
+    });
+    z.addEventListener('pointercancel', () => { from = null; });
+    // 手指按在瓜上＝切；按在旁邊空白處＝照常捲動頁面
+    z.addEventListener('touchstart', e => { if (e.target.closest('.pc')) e.preventDefault(); }, { passive: false });
+    $('#cutBtn').onclick = autoCut; $('#cutAgain').onclick = reset;
+  }
 
   /* ---------- 頁面 ---------- */
   const pages = {
     home() {
       const n = count(), need = Math.max(0, D.rules.coupon - n), cuts = get(CKEY).n || 0;
       return `
-      <section class="hero">
-        <div class="hero-in">
-          <p class="kicker">2027 夏天・後龍</p>
-          <h1>瓜點聲活<br><small>後龍夏日西瓜文創市集</small></h1>
-          <p class="hero-d">${esc(D.event.open)}<br>${esc(D.event.place)}</p>
-        </div>
-        <img src="assets/pattern_trail.svg" alt="" class="hero-bg">
+      <section class="top-card">
+        <div><h1>從海邊，一路吃到瓜田</h1>
+          <p>${n >= D.rules.gacha ? '全部集滿！可以抽巨型扭蛋' : need && !couponOK() ? `吃過 ${n} 家，再 ${need} 家換 30 元抵用券` : '可以換 30 元抵用券了！'}</p></div>
+        <button class="btn" id="scan">掃碼蓋章</button>
       </section>
+
+      ${walkMap()}
 
       <section class="talk">
         <button class="talk-img" id="dragon" aria-label="戳一下小瓜龍"><img src="assets/xiaogualong.png" alt="小瓜龍"></button>
-        <div class="bubble"><b id="dragonSay" aria-live="polite">今天想去哪？</b><span>我是小瓜龍，帶你吃瓜、聽瓜、集瓜章。（戳我看看）</span>
-          <div class="quick"><a href="#/map?cat=冰品">想吃冰</a><a href="#/sound">想聽海</a><a href="#/play">想玩</a></div>
+        <div class="bubble"><b id="dragonSay" aria-live="polite">不知道逛哪裡？</b>
+          <div class="quick"><button id="roam">帶我隨便逛</button><a href="#/map?cat=冰品">想吃冰</a></div>
         </div>
       </section>
-
-      <a class="card prog" href="#/stamps">
-        <div><b>我的集章 ${n} / ${D.stores.length}</b>
-          <span>${n >= D.rules.gacha ? '全部集滿！可以抽巨型扭蛋' : need ? `再 ${need} 章換 30 元市集抵用券` : '已可兌換 30 元抵用券，集滿 12 章抽扭蛋'}・任務章 ${tcount()} / ${D.tasks.length}</span></div>
-        <div class="bar"><i style="width:${n / D.stores.length * 100}%"></i></div>
-      </a>
 
       <section class="card cutcard">
-        <div class="cut-h"><b>切一刀！</b><span id="cutCount">${cuts ? `你已經切了 ${cuts} 顆瓜` : '用手指在西瓜上橫著劃過去'}</span></div>
-        <div class="cutzone" id="cutzone" aria-label="在西瓜上滑過去切開">
-          <div class="cut-whole">${melonWhole()}</div>
-          <svg class="cut-halves" viewBox="-130 -60 260 120" aria-hidden="true"><g class="hl"><g transform="translate(-58,-10) rotate(-14)">${slice()}</g></g><g class="hr"><g transform="translate(58,-10) rotate(14)">${slice()}</g></g></svg>
-          <i class="blade" id="blade"></i>
+        <div class="cut-h"><b>切一刀！</b><span id="cutCount">${cuts ? `你已經切了 ${cuts} 顆瓜` : ''}</span></div>
+        <div class="cutzone" id="cutzone" role="img" aria-label="西瓜：在瓜上劃一刀會沿著線切開，可以一直切；也可以按下面的按鈕">
+          ${cutArt()}
         </div>
-        <p class="cut-fact" id="cutFact" aria-live="polite"></p>
-        <button class="btn sm ghost" id="cutBtn">用按的切</button>
+        <p class="cut-fact" id="cutFact" aria-live="polite">在西瓜上劃一刀，可以一直切！</p>
+        <div class="cut-btns"><button class="btn sm ghost" id="cutBtn">幫我切一刀</button><button class="btn sm" id="cutAgain" hidden>再來一顆</button></div>
       </section>
 
-      <div class="grid4">
-        <a class="card go g1" href="#/map"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z"/></svg><b>吃貨地圖</b><span>${D.stores.length} 家西瓜限定</span></a>
-        <a class="card go g2" href="#/sound"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg><b>聽見後龍</b><span>${D.sounds.length} 段後龍聲景</span></a>
-        <a class="card go g4" href="#/play"><svg viewBox="0 0 24 24"><path d="M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6L14 15h-4l-1 .6A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4z"/></svg><b>玩瓜</b><span>3 個小遊戲拿任務章</span></a>
-        <a class="card go g3" href="#/box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg><b>瓜盒模式</b><span>插進瓜盒放大</span></a>
-      </div>
+      <details class="how"><summary>後龍西瓜小知識</summary><div class="facts">${D.facts.map(f => `<div class="fact"><b>${esc(f.t)}</b><p>${esc(f.d)}</p><small>資料：${esc(f.s)}</small></div>`).join('')}</div></details>
 
-      <h2 class="h2">後龍西瓜小知識</h2>
-      <div class="facts">${D.facts.map(f => `<div class="fact"><b>${esc(f.t)}</b><p>${esc(f.d)}</p><small>資料：${esc(f.s)}</small></div>`).join('')}</div>
-
-      <p class="foot">${esc(D.event.season)}<br>本頁為設計課期末提案原型：店家、品項與聲音皆為示意。</p>`;
+      <p class="foot"><a href="https://heyzhuizhuiai-cpu.github.io/melon-market/">市集官網</a><br>${esc(D.event.open)}<br>${esc(D.event.place)}<br>設計課期末提案原型：店家、品項${recN() === D.sounds.length ? '' : recN() ? '與部分聲音' : '與聲音'}皆為示意。</p>`;
     },
 
     map(q) {
@@ -156,7 +430,7 @@
       <div class="chips" role="tablist">${D.cats.map(c => `<a href="#/map?cat=${encodeURIComponent(c)}" class="chip${c === cat ? ' on' : ''}" role="tab" aria-selected="${c === cat}">${c}</a>`).join('')}</div>
       <div class="mapwrap">${mapSvg(list.map(s => Object.assign({ done: !!done[s.id] }, s)), 'food')}</div>
       <p class="hint">點地圖上的瓜看店家・已蓋章的會變紅</p>
-      <button class="btn ghost full lucky" id="lucky">🎲 不知道吃什麼？讓小瓜龍幫你選</button>
+      <button class="btn ghost full lucky" id="lucky">不知道吃什麼？讓小瓜龍幫你選</button>
       <div class="list">${list.map(s => storeCard(s, !!done[s.id])).join('')}</div>`;
     },
 
@@ -167,14 +441,14 @@
       return `
       <h1 class="h1">我的集章 <small>${n} / ${total}</small></h1>
       <div class="card status${coupon ? ' ok' : ''}">
-        <b>${gacha ? '🎉 全部集滿！' : coupon ? '可以兌換抵用券了！' : `已集 ${n} 章，再 ${D.rules.coupon - n} 章換 30 元抵用券`}</b>
+        <b>${gacha ? '全部集滿！' : coupon ? '可以兌換抵用券了！' : `已集 ${n} 章，再 ${D.rules.coupon - n} 章換 30 元抵用券`}</b>
         <span>店家章 ${D.rules.coupon} 個「或」任務章 ${D.tasks.length} 個 → 30 元市集抵用券・店家章集滿 ${D.rules.gacha} 個 → 抽巨型扭蛋（頭獎：產地直送大西瓜一整顆）</span>
       </div>
       <h2 class="h2 sm2">店家章</h2>
       <div class="stamps">${D.stores.map(s => o[s.id]
-        ? `<button class="stamp on" data-store="${s.id}" aria-label="${esc(s.name)}（已蓋章）">${stampIcon(s.cat)}<span>${esc(s.glyph)}</span><small>${esc(s.name)}</small></button>`
-        : `<button class="stamp" data-store="${s.id}" aria-label="${esc(s.name)}（未蓋章）">${stampIcon(s.cat)}<span>${esc(s.glyph)}</span><small>${esc(s.name)}</small></button>`).join('')}</div>
-      <button class="btn big full" id="scan">📷 掃店家 QR Code 蓋章</button>
+        ? `<button class="stamp on" data-store="${s.id}" aria-label="${esc(s.name)}（已蓋章）">${food(s.id)}<small>${esc(s.name)}</small></button>`
+        : `<button class="stamp" data-store="${s.id}" aria-label="${esc(s.name)}（未蓋章）">${food(s.id)}<small>${esc(s.name)}</small></button>`).join('')}</div>
+      <button class="btn big full" id="scan">掃店家 QR Code 蓋章</button>
       <h2 class="h2 sm2">任務章 <small>${tn} / ${D.tasks.length}・玩小遊戲拿</small></h2>
       <div class="stamps tasks">${D.tasks.map(t => `<a class="stamp task${to[t.id] ? ' on' : ''}" href="#/play/${t.id}" aria-label="${esc(t.name)}（${to[t.id] ? '已拿到' : '還沒拿到'}）"><span>${esc(t.glyph)}</span><small>${esc(t.name)}</small></a>`).join('')}</div>
       ${coupon ? `<div class="coupon"><div><b>30 元市集抵用券</b><span>到市集服務台出示此畫面兌換（限當日）</span></div><code>MN-${String(Math.floor(first / 1000) % 10000).padStart(4, '0')}</code></div>` : ''}
@@ -194,11 +468,11 @@
       <div class="list">${D.sounds.map(s => `
         <div class="snd-card${cur === s.id ? ' on' : ''}" data-sound="${s.id}">
           <button class="play" data-play="${s.id}" aria-label="${cur === s.id ? '暫停' : '播放'} ${esc(s.name)}">${cur === s.id ? '❚❚' : '▶'}</button>
-          <div><b>${esc(s.name)}</b><span class="where">${esc(s.place)}</span><p>${esc(s.desc)}</p></div>
+          <div><b>${esc(s.name)}</b><span class="where">${esc(s.place)}</span> <span class="tag${s.src ? ' rec' : ''}">${s.src ? '實地錄音' : '示意音效'}</span><p>${esc(s.desc)}</p></div>
         </div>`).join('')}</div>
-      <a class="card boxlink mixlink" href="#/play/mix"><b>🎚 自己混一段後龍聲景</b><span>把海風、蟬鳴、切瓜聲疊在一起，做成聲音明信片</span></a>
+      <a class="card boxlink mixlink" href="#/play/mix"><b>自己混一段後龍聲景</b><span>把海風、蟬鳴、切瓜聲疊在一起，做成聲音明信片</span></a>
       <a class="card boxlink" href="#/box"><b>有瓜盒嗎？切換「瓜盒模式」</b><span>把手機插進瓜盒，小瓜龍的嘴巴就是喇叭</span></a>
-      <p class="foot">目前為示意音效（瀏覽器即時合成）。正式版會換成後龍實地錄音，錄居民或農民的聲音前會先取得同意。</p>`;
+      <p class="foot">${recNote()}錄居民或農民的聲音前會先取得同意。</p>`;
     },
 
     play() {
@@ -240,24 +514,25 @@
       <div class="mixer">${D.sounds.map(s => `
         <label class="fader"><span><b>${esc(s.name)}</b><small>${esc(s.place)}</small></span>
           <input type="range" min="0" max="100" step="1" value="${pre[s.id] || 0}" data-mix="${s.id}" aria-label="${esc(s.name)} 音量"><output>${pre[s.id] || 0}</output></label>`).join('')}</div>
-      <div class="row center"><button class="btn" id="mixAll">▶ 全部播放</button><button class="btn ghost" id="mixStop">■ 停止</button><button class="btn ghost" id="mixRand">🎲 隨機</button></div>
+      <div class="row center"><button class="btn" id="mixAll">▶ 全部播放</button><button class="btn ghost" id="mixStop">■ 停止</button><button class="btn ghost" id="mixRand">隨機</button></div>
       <div class="card pc-form">
         <label for="pcMsg"><b>寫一句話給後龍</b></label>
         <textarea id="pcMsg" maxlength="40" rows="2" placeholder="例：海風鹹鹹的，西瓜甜甜的。"></textarea>
         <label for="pcName" class="sm">署名（可不填）</label>
         <input id="pcName" maxlength="12" placeholder="例：小瓜">
-        <button class="btn full" id="pcMake">💌 做成聲音明信片</button>
+        <button class="btn full" id="pcMake">做成聲音明信片</button>
       </div>
       <div id="pcOut"></div>`;
     }
   };
 
+  const CATC = { '冰品': 'ice', '甜點': 'sweet', '餐酒': 'wine', '小吃': 'eat', '農產': 'farm' };   // 分類配色
   function storeCard(s, done) {
     return `<article class="store${done ? ' done' : ''}" id="st-${s.id}">
-      <div class="store-g">${esc(s.glyph)}</div>
+      <div class="store-g">${food(s.id)}</div>
       <div class="store-b">
         <h3>${esc(s.name)} <span class="tag">示意店家</span></h3>
-        <p class="item">🍉 ${esc(s.item)}</p>
+        <p class="item">${esc(s.item)}</p>
         <p class="meta">${esc(s.cat)}・${esc(s.hours)}・大賞題目「${esc(s.theme)}」</p>
         <div class="row">
           ${done ? '<span class="got">✔ 已蓋章</span>' : `<button class="btn sm" data-demo="${s.id}">模擬到店蓋章</button>`}
@@ -269,36 +544,22 @@
   /* ---------- 頁面渲染後的互動 ---------- */
   const after = {
     home() {
+      walkDragon(); $('#drg').onclick = pokeDragon;
+      // 隨便逛逛：隨機帶去一家店、一段聲音或一個小遊戲
+      $('#roam').onclick = () => {
+        const pick = a => a[Math.floor(Math.random() * a.length)], k = Math.random();
+        const go = (hash, msg, sel) => { location.hash = hash; toast(msg); if (sel) setTimeout(() => { const el = $(sel); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); } }, 250); };
+        if (k < 0.5) { const s = pick(D.stores); go('#/map', `去 ${s.name} 看看吧`, '#st-' + s.id); }
+        else if (k < 0.8) { const s = pick(D.sounds); go('#/sound', `聽聽看「${s.name}」`, `[data-sound="${s.id}"]`); }
+        else { const t = pick(D.tasks); go('#/play/' + t.id, `來玩「${t.name}」`); }
+      };
       let li = 0;
       $('#dragon').onclick = () => {
         const b = $('#dragon'); b.classList.remove('poke'); void b.offsetWidth; b.classList.add('poke');
         $('#dragonSay').textContent = dragonLines[li++ % dragonLines.length];
         S.knock(330 + Math.random() * 120, 0.09, 0.2); buzz(20);
       };
-      const z = $('#cutzone'); let sx = null, sy = null, done = false;
-      const cut = (y) => {
-        if (done) return; done = true;
-        $('#blade').style.top = Math.min(80, Math.max(20, y || 50)) + '%';
-        z.classList.add('cut'); S.crack(); buzz([30, 30, 60]);
-        for (let i = 0; i < 9; i++) {
-          const s = document.createElement('i'); s.className = 'seed';
-          s.style.setProperty('--dx', (Math.random() * 220 - 110) + 'px'); s.style.setProperty('--dy', (-60 - Math.random() * 90) + 'px'); s.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg');
-          z.appendChild(s); setTimeout(() => s.remove(), 1100);
-        }
-        const c = get(CKEY); c.n = (c.n || 0) + 1; put(CKEY, c);
-        $('#cutCount').textContent = `你已經切了 ${c.n} 顆瓜`;
-        $('#cutFact').textContent = D.cutFacts[(c.n - 1) % D.cutFacts.length];
-        $('#cutBtn').textContent = '再來一顆';
-      };
-      const reset = () => { done = false; z.classList.remove('cut'); $('#cutBtn').textContent = '用按的切'; };
-      z.addEventListener('pointerdown', e => { if (done) { reset(); return; } sx = e.clientX; sy = e.clientY; try { z.setPointerCapture(e.pointerId); } catch (x) {} });
-      z.addEventListener('pointermove', e => {
-        if (sx === null || done) return;
-        const r = z.getBoundingClientRect();
-        if (Math.abs(e.clientX - sx) > r.width * 0.3) { cut((sy - r.top) / r.height * 100); sx = null; }
-      });
-      z.addEventListener('pointerup', () => { sx = null; });
-      $('#cutBtn').onclick = () => done ? reset() : cut(50);
+      cutGame();
     },
 
     map() {
@@ -421,7 +682,7 @@
       for (let i = 0; i < N; i++) {
         const v = f && S.mixing().length ? f[Math.floor(i * f.length / N / 1.3)] / 255 : 0.05 + 0.03 * Math.sin(performance.now() / 500 + i / 2);
         const bh = Math.max(6, v * (h - 10)), x = i * (w / N) + 4;
-        cx.fillStyle = ['#6CAD32', '#457E9A', '#E0636A', '#D5CB62'][i % 4]; rrect(cx, x, (h - bh) / 2, w / N - 8, bh, 6); cx.fill();
+        cx.fillStyle = ['#6CAD32', '#FFFDF7', '#E0636A', '#D5CB62'][i % 4]; rrect(cx, x, (h - bh) / 2, w / N - 8, bh, 0); cx.fill();
       }
       vizRaf = requestAnimationFrame(draw);
     };
@@ -438,9 +699,9 @@
     const F = '"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';
     const img = new Image(), logo = new Image(); img.src = 'assets/xiaogualong.png'; logo.src = 'assets/logo_green.png';
     const go = () => {
-      g.fillStyle = '#F8F3E6'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#F4EDDB'; g.fillRect(0, 0, W, H);
       g.fillStyle = '#2E7D46'; g.fillRect(0, 0, W, 120);
-      g.fillStyle = '#fff'; g.font = `900 46px ${F}`; g.fillText('來自後龍的聲音明信片', 48, 78);
+      g.fillStyle = '#fff'; g.font = `700 46px "Chiron GoRound TC",${F}`; g.fillText('來自後龍的聲音明信片', 48, 78);
       g.font = `700 22px ${F}`; g.textAlign = 'right'; g.fillText('MELON NOTES', W - 48, 74); g.textAlign = 'left';
       // 郵票
       g.save(); g.translate(W - 230, 160); g.fillStyle = '#fff'; g.fillRect(0, 0, 180, 210); g.strokeStyle = '#1E2A1F'; g.lineWidth = 4; g.setLineDash([10, 6]); g.strokeRect(0, 0, 180, 210); g.setLineDash([]);
@@ -451,24 +712,24 @@
       for (let i = 0; i < bars; i++) {
         let v = 0; mix.forEach((m, k) => { v += m.v / 100 * (0.35 + 0.65 * Math.abs(Math.sin(i * (0.25 + k * 0.17) + k))); });
         v = Math.min(1, v / Math.max(1, mix.length * 0.7)); const hh = 14 + v * bh;
-        g.fillStyle = ['#6CAD32', '#457E9A', '#E0636A', '#D5CB62'][i % 4]; rrect(g, bx + i * (bw / bars), by + (bh - hh) / 2, bw / bars - 5, hh, 6); g.fill();
+        g.fillStyle = ['#6CAD32', '#2E7D46', '#E0636A', '#D5CB62'][i % 4]; rrect(g, bx + i * (bw / bars), by + (bh - hh) / 2, bw / bars - 5, hh, 0); g.fill();
       }
       // 配方
       g.fillStyle = '#1E2A1F'; g.font = `900 26px ${F}`; g.fillText('我的後龍聲景', 48, 452);
       g.font = `500 22px ${F}`;
       mix.forEach((m, i) => { const y = 494 + i * 34; g.fillStyle = '#5D6658'; g.fillText(`${m.s.name}・${m.s.place}`, 48, y); g.fillStyle = '#E0636A'; rrect(g, 340, y - 15, Math.max(8, m.v * 2.4), 14, 7); g.fill(); });
       // 留言
-      g.fillStyle = '#fff'; g.strokeStyle = '#1E2A1F'; g.lineWidth = 3; rrect(g, 640, 430, 512, 240, 24); g.fill(); g.stroke();
+      g.fillStyle = '#fff'; g.strokeStyle = '#1E2A1F'; g.lineWidth = 3; rrect(g, 640, 430, 512, 240, 0); g.fill();
       g.fillStyle = '#135E32'; g.font = `900 34px ${F}`;
       const lines = []; let line = ''; for (const ch of msg) { if (g.measureText(line + ch).width > 456) { lines.push(line); line = ch; } else line += ch; } lines.push(line);
       lines.slice(0, 3).forEach((l, i) => g.fillText(l, 668, 490 + i * 48));
       g.fillStyle = '#5D6658'; g.font = `500 22px ${F}`; g.textAlign = 'right'; g.fillText(`— ${name || '一位路過的旅人'}・${new Date().toLocaleDateString('zh-TW')}`, 1128, 646); g.textAlign = 'left';
       if (logo.naturalWidth) g.drawImage(logo, 48, 692, 72, 88);
-      g.fillStyle = '#5D6658'; g.font = `500 18px ${F}`; g.fillText('瓜點聲活｜後龍夏日西瓜文創市集・數位瓜點手冊', 136, 738); g.fillText('示意音效・設計課期末提案原型', 136, 766);
+      g.fillStyle = '#5D6658'; g.font = `500 18px ${F}`; g.fillText('瓜點聲活｜後龍夏日西瓜文創市集・數位瓜點手冊', 136, 738); g.fillText(mix.every(m => m.s.src) ? '後龍實地錄音・設計課期末提案原型' : '含示意音效・設計課期末提案原型', 136, 766);
       let url; try { url = c.toDataURL('image/png'); } catch (e) { toast('這個瀏覽器無法產生圖片'); return; }
       const link = location.href.split('#')[0] + '#/play/mix?m=' + mix.map(m => `${m.s.id}:${m.v}`).join(',');
       $('#pcOut').innerHTML = `<div class="pc"><img src="${url}" alt="聲音明信片：${esc(msg)}">
-        <div class="row center"><a class="btn" href="${url}" download="後龍聲音明信片.png">⬇ 下載明信片</a><button class="btn ghost" id="pcShare">🔗 分享這段聲景</button></div></div>`;
+        <div class="row center"><a class="btn" href="${url}" download="後龍聲音明信片.png">下載明信片</a><button class="btn ghost" id="pcShare">分享這段聲景</button></div></div>`;
       $('#pcShare').onclick = async () => {
         if (navigator.share) { try { await navigator.share({ title: '我的後龍聲景', text: msg, url: link }); } catch (e) {} return; }
         try { await navigator.clipboard.writeText(link); toast('已複製連結，貼給朋友就能聽'); } catch (e) { prompt('複製這個連結：', link); }
@@ -483,8 +744,8 @@
   /* ---------- 彈窗 ---------- */
   const modal = $('#modal'), mbody = $('#modalBody');
   let camStream = null, keepPage = false;
-  function openModal(html, keep) { keepPage = !!keep; mbody.innerHTML = html; modal.hidden = false; const f = $('button, input', mbody); if (f) f.focus(); }
-  function closeModal() { modal.hidden = true; stopCam(); if (!keepPage) route(); keepPage = false; }
+  function openModal(html, keep) { modal.classList.remove('sheet'); keepPage = !!keep; mbody.innerHTML = html; modal.hidden = false; const f = $('button, input', mbody); if (f) f.focus(); }
+  function closeModal() { modal.hidden = true; stopCam(); if (!keepPage) route(); else walkDragon(); keepPage = false; }
   function stopCam() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } }
   modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('[data-close]')) closeModal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
@@ -495,7 +756,7 @@
     openModal(`
       <div class="stamped">
         <img src="assets/xiaogualong.png" alt="" class="jump">
-        <div class="seal${again ? '' : ' hit'}"><span>${esc(st.glyph)}</span><small>${esc(st.id)}</small></div>
+        <div class="seal${again ? '' : ' hit'}">${food(st.id)}<small>${esc(st.id)}</small></div>
         <h2 id="modalT">${again ? '這家已經蓋過囉' : '蓋章成功！'}</h2>
         <p><b>${esc(st.name)}</b><br>目前 ${n} / ${D.stores.length} 章
         ${!again && n === D.rules.coupon ? '<br><b class="red">恭喜！可以兌換 30 元抵用券了</b>' : ''}
@@ -545,6 +806,7 @@
     boxIdx = (i + D.sounds.length) % D.sounds.length; const s = D.sounds[boxIdx];
     $('#boxTitle').textContent = s.name;
     $('#boxPlay').textContent = S.playing() === s.id ? '❚❚ 暫停' : '▶ 播放';
+    $('#boxNote').textContent = s.src ? `${s.place}・後龍實地錄音` : '示意音效（瀏覽器即時合成），正式版會換成後龍實地錄音。';
   }
   function toggleBox() { const s = D.sounds[boxIdx]; if (S.playing() === s.id) S.stop(); else S.play(s); setBox(boxIdx); }
   function drawViz() {
@@ -555,7 +817,7 @@
       const v = f && S.playing() ? f[Math.floor(i * f.length / N / 1.4)] / 255 : 0.04 + 0.02 * Math.sin(performance.now() / 400 + i);
       sum += v;
       const a = i / N * Math.PI * 2 - Math.PI / 2, r0 = 170, r1 = r0 + 20 + v * 110;
-      vctx.strokeStyle = i % 3 === 0 ? '#D5CB62' : '#E0636A'; vctx.lineWidth = 9; vctx.lineCap = 'round';
+      vctx.strokeStyle = i % 3 === 0 ? '#D5CB62' : '#E0636A'; vctx.lineWidth = 10; vctx.lineCap = 'round';
       vctx.beginPath(); vctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); vctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); vctx.stroke();
     }
     $('#boxDragon').style.transform = `scale(${1 + Math.min(0.12, sum / N * 0.35)})`;
@@ -572,10 +834,11 @@
     const t = e.target;
     const demo = t.closest('[data-demo]'); if (demo) return addStamp(demo.dataset.demo);
     const pl = t.closest('[data-play]'); if (pl) { const s = D.sounds.find(x => x.id === pl.dataset.play); S.playing() === s.id ? S.stop() : S.play(s); return render(); }
+    const sp = t.closest('[data-spot]'); if (sp) return spotSheet(sp.dataset.spot);
     const pin = t.closest('.pin'); if (pin) return pinTap(pin);
     const stp = t.closest('[data-store]'); if (stp) { location.hash = '#/map'; setTimeout(() => focusStore(stp.dataset.store), 50); return; }
     if (t.closest('#scan')) return openScan();
-    if (t.closest('#reset')) { if (confirm('確定清除這支手機上的集章、任務章紀錄？')) { [KEY, TKEY, CKEY].forEach(k => localStorage.removeItem(k)); updateCount(); render(); toast('已清除'); } }
+    if (t.closest('#reset')) { if (confirm('確定清除這支手機上的集章、任務章紀錄？')) { [KEY, TKEY, CKEY, WKEY].forEach(k => localStorage.removeItem(k)); updateCount(); render(); toast('已清除'); } }
   });
   view.addEventListener('keydown', e => { const pin = e.target.closest && e.target.closest('.pin'); if (pin && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pinTap(pin); } });
 
@@ -597,12 +860,12 @@
   const GAMES = ['knock', 'quiz', 'mix'];
   let last = '';
   function route() {
+    if (!box.hidden && !location.hash.startsWith('#/box')) { box.hidden = true; document.body.classList.remove('noscroll'); cancelAnimationFrame(raf); }
     const h = location.hash.replace(/^#/, '') || '/';
     const [path, qs] = h.split('?');
     const stamp = path.match(/^\/stamp\/(MN\d{2})$/i);
     if (stamp) { history.replaceState(null, '', '#/stamps'); render('stamps', new URLSearchParams()); addStamp(stamp[1].toUpperCase()); return; }
     if (path === '/box') { render('sound', new URLSearchParams()); openBox(); return; }
-    if (!box.hidden) { box.hidden = true; document.body.classList.remove('noscroll'); cancelAnimationFrame(raf); }
     render(ROUTES[path] || 'home', new URLSearchParams(qs || ''));
   }
   function render(name, q) {

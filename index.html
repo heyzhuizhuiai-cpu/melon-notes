@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2E7D46">
+<meta name="theme-color" content="#FFFDF7">
 <title>數位瓜點手冊｜瓜點聲活 MELON NOTES</title>
 <meta name="description" content="後龍夏日西瓜文創市集的手機手冊：吃貨地圖、線上集章、後龍聲音地圖。">
 <meta property="og:type" content="website">
@@ -19,6 +19,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="瓜點手冊">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@700&family=Noto+Sans+TC:wght@400;700;900&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -26,6 +29,7 @@
   <img src="assets/logo_green.png" alt="瓜點聲活 MELON NOTES" class="side-logo">
   <p class="side-t">數位瓜點手冊</p>
   <p class="side-d">用手機打開效果最好。<br>市集現場掃店家 QR Code 就能蓋章。</p>
+  <a class="btn sm ghost" href="https://heyzhuizhuiai-cpu.github.io/melon-market/">回市集官網</a>
 </div>
 
 <div class="app" id="app">
@@ -40,7 +44,7 @@
   <nav class="tabs" aria-label="主選單">
     <a href="#/" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>首頁</a>
     <a href="#/map" data-tab="map"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>吃貨地圖</a>
-    <a href="#/stamps" data-tab="stamps"><svg viewBox="0 0 24 24"><path d="M9 3h6v5l3 3v3H6v-3l3-3zM4 17h16v4H4z"/></svg>我的集章</a>
+    <a href="#/stamps" data-tab="stamps"><svg viewBox="0 0 24 24"><path d="M9 3h6v5l3 3v3H6v-3l3-3zM4 17h16v4H4z"/></svg>集章</a>
     <a href="#/sound" data-tab="sound"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 8a5 5 0 0 1 0 8M18.5 5.5a9 9 0 0 1 0 13" stroke-width="2" fill="none"/><path d="M4 9h4l5-4v14l-5-4H4z"/></svg>聲音地圖</a>
     <a href="#/play" data-tab="play"><svg viewBox="0 0 24 24"><path d="M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6L14 15h-4l-1 .6A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4zm1 2v2H5v1h2v2h1v-2h2v-1H8v-2zm9 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm2.5 1.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>玩瓜</a>
   </nav>
@@ -70,10 +74,10 @@
   </div>
   <ol class="box-steps">
     <li>音量開到最大，按「播放」</li>
-    <li>把手機<b>喇叭朝下</b>插進瓜盒頂部的插槽</li>
+    <li>綠色罐座<b>倒過來放回盒裡</b>，手機<b>喇叭朝下</b>從頂部插槽放進去</li>
     <li>聲音會從小瓜龍的嘴巴放大出來</li>
   </ol>
-  <p class="box-note">示意音效（瀏覽器即時合成），正式版會換成後龍實地錄音。</p>
+  <p class="box-note" id="boxNote">示意音效（瀏覽器即時合成），正式版會換成後龍實地錄音。</p>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
