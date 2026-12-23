@@ -469,6 +469,26 @@ p { text-wrap: pretty; }
 @keyframes bossL { 30%, 70% { transform: translateX(-13px) rotate(-13deg); } } @keyframes bossR { 30%, 70% { transform: translateX(13px) rotate(13deg); } }
 @keyframes goodshake { 20%, 60% { transform: rotate(-5deg); } 40%, 80% { transform: rotate(5deg); } }
 @keyframes litup { from { transform: scale(0); } }
+#bossHit { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } #bossHit:active { cursor: grabbing; }
+.held { position: fixed; z-index: 45; pointer-events: none; transform: translate(-50%, -8px); }
+.held i { display: block; transform-origin: 50% 8%; transform: rotate(var(--tilt, 0deg)); transition: transform .18s ease-out; } .held svg { display: block; width: 100%; overflow: visible; transform-origin: 50% 8%; animation: dangle .28s ease-in-out infinite alternate; }
+.held b { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 6px 12px; font-size: 14px; line-height: 1.4; background: #fff; border: 2px solid var(--ink); border-radius: 16px; } .held b[hidden] { display: none; }
+@keyframes dangle { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+/* 抓小瓜龍 */
+.hunt-m { font-size: 15px; font-weight: 700; min-height: 1.6em; } .hunt-s { display: flex; align-items: center; justify-content: space-between; margin: 8px 2px 10px; } .hunt-n { display: flex; gap: min(5px, 1.2vw); }
+.hunt-n i { width: min(17px, 4.3vw); height: min(17px, 4.3vw); border-radius: 50%; border: 2px solid #A8946B; background: #F6F0DF; } .hunt-n i.on { background: #C8434A; border-color: var(--ink); animation: litup .35s cubic-bezier(.3,1.7,.5,1); }
+.hunt-s b { font: 700 22px/1 var(--font-h); min-width: 1.6em; text-align: right; color: var(--g3); } .hunt-s b.low { color: #C8434A; }
+.hunt-f { display: grid; grid-template-columns: repeat(3, 1fr); padding: 14px 6px 10px; border: 2px solid var(--ink); border-radius: var(--r); background: repeating-linear-gradient(#9CC46C 0 25px, #90B95F 25px 30px); touch-action: none; }
+.hole { display: block; touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; } .hole > svg { display: block; width: 100%; overflow: visible; }
+.crit { transform: translateY(72px); transition: transform .14s ease-in; } .up .crit { transform: none; transition: transform .2s cubic-bezier(.3,1.5,.6,1); }
+.bonk .crit { transform-origin: 50px 78px; animation: bonk .3s ease-out; } @keyframes bonk { 40% { transform: scale(1.25, .6); } 100% { transform: scale(.95, 1.04); } }
+.hunt-e svg { display: block; width: 130px; margin: 6px auto 0; } .hunt-e svg svg { margin: 0; }
+.egg-r { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; } .egg-r svg { position: absolute; top: -60px; animation: eggfall 2s linear 2 both; } @keyframes eggfall { to { transform: translateY(calc(100vh + 120px)) rotate(var(--r)); } }
+.egg-p { position: relative; height: 176px; margin: -22px -20px 12px; overflow: hidden; border-bottom: 2px solid var(--ink); border-radius: 20px 20px 0 0; background: #EAF3DC; display: grid; place-items: center; }
+.egg-p i { position: absolute; left: 50%; top: 50%; width: 700px; height: 700px; margin: -350px; background: repeating-conic-gradient(#C4DDA4 0 15deg, #EAF3DC 15deg 30deg); animation: eggspin 24s linear infinite; } @keyframes eggspin { to { transform: rotate(360deg); } }
+.egg-p > svg { position: relative; width: 168px; height: 161px; overflow: visible; animation: eggjump .7s ease-in-out infinite alternate; } @keyframes eggjump { from { transform: translateY(5px) rotate(-4deg); } to { transform: translateY(-7px) rotate(4deg); } }
+.egg p { font-size: 15.5px; } .egg .btn.ghost, .hunt-e .btn.ghost { margin-top: 10px; }
+.modal:has(.egg) .modal-x { z-index: 2; }
 .counter { list-style: none; margin: 0; padding: 2px 6px 14px; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; background: #EBD3A9; }
 .counter li { padding: 10px 2px 0; } .counter li + li { border-left: 2px solid #D0AE7B; }
 .counter .tag { display: inline-block; min-width: 78px; padding: 6px 4px; white-space: nowrap; border: 2px solid var(--ink); border-radius: 9px; background: var(--paper); font-weight: 700; font-size: 14px; line-height: 1.3; }

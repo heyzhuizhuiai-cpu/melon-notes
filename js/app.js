@@ -215,14 +215,63 @@
       <path d="M0 0h340v172H0z" fill="#D3E3E5"/><path d="M0 122q85-16 170 0t170 0v60H0z" fill="#9CC46C"/><g fill="none" stroke="#86B255" stroke-width="4"><path d="M0 140q85-16 170 0t170 0"/></g>
       <g fill="#A57F56" stroke="#1E2A1F" stroke-width="2"><path d="M4 20h9v150H4zM327 20h9v150h-9z"/></g>
       <path d="M8 ${fy(8)}${Array.from({ length: 28 }, (_, i) => `L${20 + i * 11.4} ${fy(20 + i * 11.4).toFixed(1)}`).join('')}" fill="none" stroke="#1E2A1F" stroke-width="1.6"/>${flags}${awning}
-      <g class="keeper up">${dragonPic(170, 106, 76)}</g><g class="good" data-g="0">${stamp}${badge}</g><g class="good" data-g="1">${coupon}</g><g class="good" data-g="2">${ball}</g>
+      <g class="keeper up">${bossPic()}</g><g class="good" data-g="0">${stamp}${badge}</g><g class="good" data-g="1">${coupon}</g><g class="good" data-g="2">${ball}</g>
       <path d="M0 160h340v14H0z" fill="#C99F6C"/><path d="M0 160h340" stroke="#1E2A1F" stroke-width="2.2"/></svg>
       <button class="hit" data-good="0" style="left:5%;width:30%" aria-label="看抵用券和徽章"></button><button class="hit" id="bossHit" style="left:37%;width:26%" aria-label="戳一下小瓜龍老闆"></button><button class="hit" data-good="1" style="left:39%;width:22%;top:74%" aria-label="看任務章的 30 元抵用券"></button><button class="hit" data-good="2" style="left:69%;width:26%" aria-label="看巨型扭蛋"></button>
       <button class="drg-say" id="bossSay" aria-live="polite" hidden></button></div>
       <ul class="counter">${col(0, '抵用券<br>或徽章', `店家章 ${R.coupon} 個<br>徽章限量`, "tk")}${col(1, '30 元<br>抵用券', `任務章 ${D.tasks.length} 個<br>玩遊戲拿`, "cash")}${col(2, '巨型<br>扭蛋', `店家章 ${R.gacha} 個<br>頭獎大西瓜`, "gacha")}</ul>`;
   }
+  /* ---------- 隱藏小遊戲：戳老闆滿 10 下打開；30 秒內抓到 10 次放彩蛋，老闆從此戴瓜皮帽 ---------- */
+  const EKEY = 'mn-egg-v1', HUNT = 10, HUNT_S = 30; let hatNew = false;
+  const hat = () => `<g transform="translate(171 92) rotate(-7)" stroke="#1E2A1F" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M0-16q0-5 4-6" fill="none"/><path d="M-16 0A16 16 0 0 1 16 0z" fill="#6CAD32"/><path d="M-6-14.500Q-10-7-9 0M6-14.500Q10-7 9 0M0-16V0" fill="none" stroke="#26753A" stroke-width="2.6"/><path d="M-16 0A16 16 0 0 1 16 0z" fill="none"/><path d="M-20 0H20" stroke-width="5.5"/><path d="M-19 0H19" stroke="#E0636A" stroke-width="2.6"/></g>`;
+  const bossPic = on => dragonPic(170, 106, 76) + (on || get(EKEY).hat ? hat() : '');
+  function openHunt() {
+    openModal(`<div class="hunt hunting"><h2 id="modalT">來抓我啊！</h2><p class="hunt-m" aria-live="polite">${HUNT_S} 秒抓到 ${HUNT} 次，有驚喜</p>
+      <div class="hunt-s"><span class="hunt-n">${'<i></i>'.repeat(HUNT)}</span><b>${HUNT_S}</b></div>
+      <div class="hunt-f">${Array.from({ length: 9 }, (_, i) => `<button class="hole" data-h="${i}" aria-label="第 ${i + 1} 個洞"><svg viewBox="0 0 100 92">${i ? '' : '<clipPath id="holeClip"><path d="M-10-30H110V70H89A39 14 0 0 1 11 70H-10z"/></clipPath>'}
+        <ellipse cx="50" cy="70" rx="39" ry="14" fill="#5B4630" stroke="#1E2A1F" stroke-width="2.5"/><g clip-path="url(#holeClip)"><g class="crit"></g></g><path d="M11 70A39 14 0 0 0 89 70" fill="none" stroke="#1E2A1F" stroke-width="2.5"/></svg></button>`).join('')}</div></div>`);
+    const el = $('.hunt', mbody), holes = $$('.hole', el), msg = $('.hunt-m', el), sec = $('.hunt-s b', el), on = () => el.isConnected && !modal.hidden && el.classList.contains("hunting");
+    let got = 0, cur = null, kind = '', prev = -1, timer = 0, end = 0;
+    const later = (f, ms) => { clearTimeout(timer); timer = setTimeout(() => { if (on()) f(); }, ms); };
+    const hide = () => { if (cur) cur.classList.remove('up', 'bonk'); cur = null; later(show, 240); };
+    const show = () => {
+      let i; do { i = Math.floor(Math.random() * 9); } while (i === prev); prev = i;
+      kind = kind !== 'melon' && got && Math.random() < .22 ? 'melon' : 'dragon'; cur = holes[i]; cur.classList.remove('bonk');
+      $('.crit', cur).innerHTML = kind === 'melon' ? `<svg x="22" y="22" width="56" height="60">${melonWhole()}</svg>` : dragonPic(50, 46, 66);
+      void cur.offsetWidth; cur.classList.add('up'); later(hide, Math.max(680, 1200 - got * 45));
+    };
+    const tap = h => {
+      if (!on()) return;
+      if (h !== cur || h.classList.contains('bonk')) { S.knock(150, 0.06, 0.15); return; }
+      h.classList.add('bonk');
+      if (kind === 'melon') { S.knock(200, 0.22, 0.5); msg.textContent = '那是真的西瓜啦！'; return later(hide, 380); }
+      got++; $$('.hunt-n i', el)[got - 1].classList.add('on'); S.knock(420 + got * 45, 0.1, 0.4); buzz(25);
+      msg.textContent = got === HUNT ? '抓到了！' : ['抓到了！', '唉唷！', '好快！', '再來啊～'][got % 4] + `（${got} / ${HUNT}）`;
+      if (got < HUNT) return later(hide, 300);
+      el.classList.remove("hunting"); clearInterval(tick); setTimeout(() => { if (el.isConnected && !modal.hidden) egg(); }, 650);
+    };
+    holes.forEach(h => { h.onpointerdown = e => { e.preventDefault(); tap(h); }; h.onclick = e => { if (!e.detail) tap(h); }; });
+    const tick = setInterval(() => {
+      if (!on()) return clearInterval(tick);
+      if (!end) return;
+      const s = Math.max(0, Math.ceil((end - Date.now()) / 1000)); sec.textContent = s; sec.classList.toggle('low', s <= 5);
+      if (s) return;
+      clearInterval(tick); clearTimeout(timer); el.classList.remove("hunting"); S.ding(false);
+      $('#modalT').textContent = '小瓜龍溜走了！'; msg.textContent = `抓到 ${got} 次，再快一點就有驚喜`;
+      $('.hunt-f', el).outerHTML = `<div class="hunt-e"><svg viewBox="128 62 84 84">${bossPic()}</svg><button class="btn full" id="again">再抓一次</button><button class="btn ghost full" data-close>回攤位</button></div>`; $('#again').onclick = openHunt;
+    }, 200);
+    setTimeout(() => { if (on()) { end = Date.now() + HUNT_S * 1000; show(); } }, 900);
+  }
+  function egg() {
+    put(EKEY, { hat: 1 }); hatNew = true;
+    openModal(`<div class="egg"><div class="egg-r" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => `<svg viewBox="-66 -6 132 74" style="left:${(i * 37) % 100}%;width:${24 + i % 4 * 7}px;animation-delay:${(i % 9) * .17}s;animation-duration:${1.7 + i % 5 * .28}s;--r:${i % 2 ? 300 : -260}deg">${slice()}</svg>`).join('')}</div>
+      <div class="egg-p"><i></i><svg viewBox="122 56 96 92">${bossPic(1)}</svg></div>
+      <h2 id="modalT">抓到 ${HUNT} 次，服了你！</h2><p>你是<b>抓瓜龍高手</b>。<br>以後老闆會戴瓜皮帽迎接你。</p>
+      <button class="btn full" data-close>回攤位看看</button><button class="btn ghost full" id="again">再抓一次</button></div>`);
+    $('#again').onclick = openHunt; S.ding(true); setTimeout(() => S.crack(), 380); buzz([40, 40, 40, 40, 120]);
+  }
   /* ---------- 攤位老闆小瓜龍：開店招呼、戳牠會聊天、點獎品會介紹 ---------- */
-  let stallSeen = count(), bossN = 0, bossTimer = 0;
+  let stallSeen = count(), bossN = 0, bossGrab = 0, bossPoke = 0, bossTimer = 0;
   function boss() {
     const box = $('.booth'); if (!box) return;
     const k = $('.keeper', box), b = $('#bossSay'), n = count(), tn = tcount(), R = D.rules, T = D.tasks.length, fresh = n - stallSeen; stallSeen = n;
@@ -234,18 +283,56 @@
       clearTimeout(bossTimer); bossTimer = setTimeout(() => { b.hidden = true; }, go ? 6000 : 3600);
     };
     const progress = () => n >= R.gacha ? '12 家都逛完了，你是大老饕！' : n >= R.coupon ? `再 ${R.gacha - n} 個章，就能抽大扭蛋` : `再 ${R.coupon - n} 個章，就能選獎品`;
-    const chat = ['今天的瓜都很甜喔！', '別一直戳，我在看店啦～', '聽說拍起來低低的瓜最好吃'];
+    const chat = ['今天的瓜都很甜喔！', '別一直戳，我在看店啦～', '不可以把我抓起來喔！', '聽說拍起來低低的瓜最好吃'];
     setTimeout(() => {
-      if (!box.isConnected || !modal.hidden || !b.hidden) return;
+      if (!box.isConnected || !modal.hidden || !b.hidden || box.classList.contains('away')) return;
+      if (hatNew) { hatNew = false; act('joy'); return say('我的瓜皮帽好看嗎？'); }
       if (fresh > 0) { act('joy'); return say(`又亮 ${fresh} 片瓜！${n >= R.gacha ? '全部集滿了！' : ''}`); }
       say(n >= R.gacha ? '全部集滿，恭喜你！' : couponOK() ? '獎品留好了，按「可以領」！' : n || tn ? '歡迎光臨！' + progress() : '歡迎光臨！先去蓋第一個章吧');
     }, 750);
-    $('#bossHit').onclick = () => {
+    // 抓老闆：按住拖就拎起來，放手跳回櫃台；只是點一下還是「戳」
+    const hit = $('#bossHit'); let p0 = null, held = null, px = 0, dropped = false, calm = 0;
+    const lift = e => {
+      const w = box.clientWidth * .27; dropped = true; b.hidden = true; k.style.visibility = 'hidden'; box.classList.add('away');
+      held = document.createElement('div'); held.className = 'held'; held.style.width = w + 'px'; held.setAttribute('aria-hidden', 'true');
+      held.innerHTML = `<b>${['哇！放我下來～', '又抓我！', '我要顧店啦～', '好高、好高！'][bossGrab++ % 4]}</b><i><svg viewBox="132 68 76 76">${bossPic()}</svg></i>`;
+      document.body.append(held); S.knock(620, 0.12, 0.05); buzz([15, 30, 15]); px = e.clientX;
+    };
+    const place = e => {
+      const w = held.offsetWidth, x = Math.max(w / 2, Math.min(innerWidth - w / 2, e.clientX)), y = Math.max(46, Math.min(innerHeight - w, e.clientY));
+      held.style.left = x + 'px'; held.style.top = y + 'px';
+      held.style.setProperty('--tilt', Math.max(-38, Math.min(38, (e.clientX - px) * 3)) + 'deg'); px = e.clientX;
+      const s = held.firstChild, half = s.offsetWidth / 2; s.style.left = Math.max(half + 6, Math.min(innerWidth - half - 6, x)) - x + w / 2 + 'px';
+      clearTimeout(calm); calm = setTimeout(() => { if (held) held.style.setProperty('--tilt', '0deg'); }, 90);
+    };
+    const letGo = () => {
+      const h = held; p0 = null; held = null; if (!h) return;
+      const r = $('.stall', box).getBoundingClientRect(), x0 = parseFloat(h.style.left), y0 = parseFloat(h.style.top), x1 = r.left + r.width / 2, y1 = r.top + r.height * .41, far = Math.hypot(x1 - x0, y1 - y0);
+      const back = () => {
+        h.remove(); if (!box.isConnected) return;
+        k.style.visibility = ''; box.classList.remove('away'); act('poke'); S.knock(210, 0.12, 0.4); buzz(25);
+        say(far > 260 ? '呼…跑好遠，累死我了' : ['嚇我一跳！', '老闆不能帶走啦～', '輕一點嘛～'][bossGrab % 3]);
+      };
+      if (!box.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches || !h.animate) return back();
+      h.firstChild.hidden = true; const ms = Math.min(750, 380 + far * .8), top = Math.min(y0, y1) - 50, turn = x1 < x0 ? -360 : 360;
+      h.animate([{ left: x0 + 'px', top: y0 + 'px', easing: 'ease-out' }, { left: (x0 + x1) / 2 + 'px', top: top + 'px', easing: 'ease-in' }, { left: x1 + 'px', top: y1 + 'px' }], { duration: ms, fill: 'forwards' });
+      h.lastChild.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${turn}deg)` }], { duration: ms }); setTimeout(back, ms);
+    };
+    hit.onpointerdown = e => { if (p0 || box.classList.contains('away') || e.button) return; dropped = false; p0 = e; hit.setPointerCapture(e.pointerId); };
+    hit.onpointermove = e => { if (!p0 || e.pointerId !== p0.pointerId) return; if (!held && Math.hypot(e.clientX - p0.clientX, e.clientY - p0.clientY) > 8) lift(e); if (held) place(e); };
+    hit.onpointerup = hit.onpointercancel = hit.onlostpointercapture = letGo;
+    addEventListener('hashchange', () => { if (held) { held.remove(); held = p0 = null; } }, { once: true });
+    hit.onclick = () => {
+      if (dropped) { dropped = false; return; }
       const s = byId(nextStop()), i = bossN++; S.knock(330 + Math.random() * 120, 0.09, 0.2); buzz(20); act(i % 6 === 5 ? 'joy' : 'poke');
+      const c = ++bossPoke;
+      if (c >= HUNT) { bossPoke = 0; act('joy'); say('不玩了，來抓我啊！'); setTimeout(() => { if (box.isConnected && modal.hidden) openHunt(); }, 1000); return; }
+      if (c === 5 || c >= 8) return say(c === 5 ? '再戳，我就躲進瓜田喔！' : `還戳？再 ${HUNT - c} 下我就跑！`);
       if (i % 3 === 0 && s) return say(`下一站：${s.name}`, s.id);
       say(i % 3 === 1 ? progress() : chat[Math.floor(i / 3) % chat.length]);
     };
     $$('.booth [data-good]').forEach(g => g.onclick = () => {
+      if (box.classList.contains('away')) return;
       const i = +g.dataset.good, left = [R.coupon - n, T - tn, R.gacha - n][i], ok = left <= 0, el = $(`.good[data-g="${i}"]`, box);
       el.classList.remove('shake'); void el.getBoundingClientRect(); el.classList.add('shake'); act(['left', 'poke', 'right'][i]); buzz(15);
       ok ? S.ding(true) : S.knock(i === 2 ? 190 : 420, 0.1, 0.3);
@@ -912,7 +999,7 @@
   function openModal(html, keep) { modal.classList.remove('sheet'); keepPage = !!keep; mbody.innerHTML = html; modal.hidden = false; const f = $('button, input', mbody); if (f) f.focus(); }
   function closeModal() { modal.hidden = true; stopCam(); if (!keepPage) route(); else walkDragon(); keepPage = false; }
   function stopCam() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } }
-  modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('[data-close]')) closeModal(); });
+  modal.addEventListener('click', e => { if ((e.target === modal && !$('.hunt.hunting', modal)) || e.target.closest('[data-close]')) closeModal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
 
   function showStamp(st, again) {
