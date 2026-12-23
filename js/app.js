@@ -221,11 +221,19 @@
       <button class="drg-say" id="bossSay" aria-live="polite" hidden></button></div>
       <ul class="counter">${col(0, '抵用券<br>或徽章', `店家章 ${R.coupon} 個<br>徽章限量`, "tk")}${col(1, '30 元<br>抵用券', `任務章 ${D.tasks.length} 個<br>玩遊戲拿`, "cash")}${col(2, '巨型<br>扭蛋', `店家章 ${R.gacha} 個<br>頭獎大西瓜`, "gacha")}</ul>`;
   }
-  /* ---------- 隱藏小遊戲：戳老闆滿 10 下打開；30 秒內抓到 10 次放彩蛋，老闆從此戴瓜皮帽 ---------- */
+  /* ---------- 隱藏小遊戲：戳老闆滿 10 下打開；30 秒內抓到 10 次放彩蛋，老闆從此戴瓜皮帽（過關後不再出現） ---------- */
   const EKEY = 'mn-egg-v1', HUNT = 10, HUNT_S = 30; let hatNew = false;
+  // 帽子存兩份（localStorage＋cookie），少了一份就用另一份補回；「清除紀錄」不會清掉帽子
+  const saveHat = () => {
+    try { put(EKEY, { hat: 1 }); } catch (e) { /* 存不進去時靠 cookie */ }
+    document.cookie = `${EKEY}=1; max-age=31536000; path=${location.pathname.replace(/[^/]*$/, '')}; samesite=lax`;
+  };
+  const hasHat = () => !!get(EKEY).hat || document.cookie.split('; ').includes(EKEY + '=1');
+  if (hasHat()) saveHat();
   const hat = () => `<g transform="translate(171 92) rotate(-7)" stroke="#1E2A1F" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M0-16q0-5 4-6" fill="none"/><path d="M-16 0A16 16 0 0 1 16 0z" fill="#6CAD32"/><path d="M-6-14.500Q-10-7-9 0M6-14.500Q10-7 9 0M0-16V0" fill="none" stroke="#26753A" stroke-width="2.6"/><path d="M-16 0A16 16 0 0 1 16 0z" fill="none"/><path d="M-20 0H20" stroke-width="5.5"/><path d="M-19 0H19" stroke="#E0636A" stroke-width="2.6"/></g>`;
-  const bossPic = on => dragonPic(170, 106, 76) + (on || get(EKEY).hat ? hat() : '');
+  const bossPic = on => dragonPic(170, 106, 76) + (on || hasHat() ? hat() : '');
   function openHunt() {
+    if (hasHat()) return;
     openModal(`<div class="hunt hunting"><h2 id="modalT">來抓我啊！</h2><p class="hunt-m" aria-live="polite">${HUNT_S} 秒抓到 ${HUNT} 次，有驚喜</p>
       <div class="hunt-s"><span class="hunt-n">${'<i></i>'.repeat(HUNT)}</span><b>${HUNT_S}</b></div>
       <div class="hunt-f">${Array.from({ length: 9 }, (_, i) => `<button class="hole" data-h="${i}" aria-label="第 ${i + 1} 個洞"><svg viewBox="0 0 100 92">${i ? '' : '<clipPath id="holeClip"><path d="M-10-30H110V70H89A39 14 0 0 1 11 70H-10z"/></clipPath>'}
@@ -248,6 +256,8 @@
       got++; $$('.hunt-n i', el)[got - 1].classList.add('on'); S.knock(420 + got * 45, 0.1, 0.4); buzz(25);
       msg.textContent = got === HUNT ? '抓到了！' : ['抓到了！', '唉唷！', '好快！', '再來啊～'][got % 4] + `（${got} / ${HUNT}）`;
       if (got < HUNT) return later(hide, 300);
+      saveHat(); hatNew = true;                               // 抓到的瞬間就存，馬上關掉也不會不見
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
       el.classList.remove("hunting"); clearInterval(tick); setTimeout(() => { if (el.isConnected && !modal.hidden) egg(); }, 650);
     };
     holes.forEach(h => { h.onpointerdown = e => { e.preventDefault(); tap(h); }; h.onclick = e => { if (!e.detail) tap(h); }; });
@@ -263,12 +273,11 @@
     setTimeout(() => { if (on()) { end = Date.now() + HUNT_S * 1000; show(); } }, 900);
   }
   function egg() {
-    put(EKEY, { hat: 1 }); hatNew = true;
     openModal(`<div class="egg"><div class="egg-r" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => `<svg viewBox="-66 -6 132 74" style="left:${(i * 37) % 100}%;width:${24 + i % 4 * 7}px;animation-delay:${(i % 9) * .17}s;animation-duration:${1.7 + i % 5 * .28}s;--r:${i % 2 ? 300 : -260}deg">${slice()}</svg>`).join('')}</div>
       <div class="egg-p"><i></i><svg viewBox="122 56 96 92">${bossPic(1)}</svg></div>
       <h2 id="modalT">抓到 ${HUNT} 次，服了你！</h2><p>你是<b>抓瓜龍高手</b>。<br>以後老闆會戴瓜皮帽迎接你。</p>
-      <button class="btn full" data-close>回攤位看看</button><button class="btn ghost full" id="again">再抓一次</button></div>`);
-    $('#again').onclick = openHunt; S.ding(true); setTimeout(() => S.crack(), 380); buzz([40, 40, 40, 40, 120]);
+      <button class="btn full" data-close>回攤位看看</button></div>`);
+    S.ding(true); setTimeout(() => S.crack(), 380); buzz([40, 40, 40, 40, 120]);
   }
   /* ---------- 攤位老闆小瓜龍：開店招呼、戳牠會聊天、點獎品會介紹 ---------- */
   let stallSeen = count(), bossN = 0, bossGrab = 0, bossPoke = 0, bossTimer = 0;
@@ -325,7 +334,7 @@
     hit.onclick = () => {
       if (dropped) { dropped = false; return; }
       const s = byId(nextStop()), i = bossN++; S.knock(330 + Math.random() * 120, 0.09, 0.2); buzz(20); act(i % 6 === 5 ? 'joy' : 'poke');
-      const c = ++bossPoke;
+      const c = hasHat() ? 0 : ++bossPoke;                    // 過關後戳牠只聊天
       if (c >= HUNT) { bossPoke = 0; act('joy'); say('不玩了，來抓我啊！'); setTimeout(() => { if (box.isConnected && modal.hidden) openHunt(); }, 1000); return; }
       if (c === 5 || c >= 8) return say(c === 5 ? '再戳，我就躲進瓜田喔！' : `還戳？再 ${HUNT - c} 下我就跑！`);
       if (i % 3 === 0 && s) return say(`下一站：${s.name}`, s.id);
