@@ -388,18 +388,47 @@
     $('#cutBtn').onclick = autoCut; $('#cutAgain').onclick = reset;
   }
 
+  /* ---------- 首頁歡迎區：海線火車進站（瓜＝吃、點＝集、聲＝聽、活＝玩） ---------- */
+  let trainCame = false;      // 只有第一次打開才開進站
+  const CARS = [['瓜', '吃西瓜', '#/map', '#3F7F45'], ['點', '集瓜章', '#/stamps', '#B94A53'], ['聲', '聽後龍', '#/sound', '#4B7391'], ['活', '玩遊戲', '#/play', '#D5CB62']];
+  const train = () => {
+    const I = '#1E2A1F', t = (x, y, s, w, f) => `<text x="${x}" y="${y}" font-size="${s}" fill="${f}" text-anchor="middle">${w}</text>`;
+    const wheel = x => `<g transform="translate(${x} 142)"><g class="wh"><circle r="8" fill="#6B746C" stroke="${I}" stroke-width="3"/><path d="M-5 0H5M0-5V5" stroke="${I}" stroke-width="2"/></g></g>`;
+    const mill = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})" fill="#fff"><path d="M-2 0h4v60h-4z"/><g class="spin">${[0, 120, 240].map(a => `<path d="M-2.5 0L0-24 2.5 0z" transform="rotate(${a})"/>`).join('')}</g><circle r="3.4"/></g>`;
+    const cars = CARS.map(([c, w, h, f], i) => {
+      const x = 4 + i * 73, last = i === 3, on = last ? I : '#fff';
+      return `<a href="${h}" class="car" aria-label="${w}">${i ? `<path d="M${x - 6} 129h7" stroke="${I}" stroke-width="6"/>` : ''}
+        <path d="${last ? `M${x} 58h78q36 2 50 48v30q0 4-4 4H${x}z` : `M${x + 5} 58h58q5 0 5 5v77h-68V63q0-5 5-5z`}" fill="${f}" stroke="${I}" stroke-width="3.5" stroke-linejoin="round"/>
+        <rect x="${x + 7}" y="65" width="54" height="49" rx="8" fill="#FFFDF7" stroke="${I}" stroke-width="2.5"/>${t(x + 34, 104, 41, c, last ? I : f)}${t(x + (last ? 40 : 34), 132, 14.5, w, on)}
+        ${last ? `<clipPath id="cab"><path d="M${x + 70} 66h8q26 3 38 38h-46z"/></clipPath><g clip-path="url(#cab)"><path d="M${x + 68} 60h52v50h-52z" fill="#D9ECF2"/><svg x="${x + 67}" y="66" width="46" height="42" viewBox="270 285 500 450"><image href="assets/xiaogualong.png" width="1035" height="1121"/></svg></g><path d="M${x + 70} 66h8q26 3 38 38h-46z" fill="none" stroke="${I}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x + 117}" cy="123" r="5.5" fill="#FFF6B8" stroke="${I}" stroke-width="2.5"/>` : ''}
+        ${wheel(x + 17)}${wheel(x + (last ? 98 : 51))}</a>`;
+    }).join('');
+    return `<svg class="train" id="train" viewBox="0 0 358 166" role="group" aria-label="手冊可以做什麼">
+      <path d="M0 0h358v166H0z" fill="#CFE3EA"/>${mill(318, 27, .85)}${mill(284, 34, .6)}
+      <path d="M0 62q30-8 60 0t60 0 60 0 60 0 60 0 60 0V166H0z" fill="#547592"/><path d="M0 112Q170 98 358 110V166H0z" fill="#EDE5CB"/>
+      <g stroke="${I}" stroke-width="2.5"><path d="M30 38v24M110 38v24" stroke-width="4"/><rect x="14" y="8" width="112" height="33" rx="6" fill="#FFFDF7"/><path d="M15.5 34h109" stroke="#3F7F45" stroke-width="5"/></g>${t(50, 27, 17, '後龍站', I)}${t(100, 26, 10, 'Houlong', '#5b655c')}
+      <path d="M0 159H358" stroke="#A88F5E" stroke-width="7" stroke-dasharray="6 12"/><path d="M0 151.5H358" stroke="${I}" stroke-width="3.5"/>
+      <g class="cars${trainCame ? '' : ' come'}">${cars}</g></svg>`;
+  };
+  function trainGo() {
+    trainCame = true;
+    $('#train').onclick = e => {
+      const a = e.target.closest('.car'); if (!a || e.ctrlKey || e.metaKey || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      e.preventDefault(); const h = a.getAttribute('href'), c = $('#train .cars'); if (c.classList.contains('leave')) return;
+      c.classList.remove('come'); c.classList.add('leave'); S.knock(520, .08, .15); setTimeout(() => S.knock(520, .08, .15), 170); buzz(20);
+      setTimeout(() => { if (!c.isConnected) return; c.style.transform = 'translateX(380px)'; byTrain = true; location.hash = h; }, 430);      // 火車快離開時，順勢把新頁拉進來
+    };
+  }
+
   /* ---------- 頁面 ---------- */
   const pages = {
     home() {
       const n = count(), need = Math.max(0, D.rules.coupon - n), cuts = get(CKEY).n || 0;
       return `
       <section class="welcome">
-        <div class="hero">
-          <div class="hero-in"><p class="kicker">歡迎來到後龍！</p><h1>瓜點聲活</h1><p class="hero-d">後龍夏日西瓜市集</p></div>
-          ${tiles(2, 2, [[0, 0, 1, 'ball', 'cr', 'g'], [1, 0, 1, 'arcs', 'r', 'cr'], [0, 1, 1, 'turbine', 'y', 'g2'], [1, 1, 1, 'diag', 'cr', 'r']])}
-        </div>
-        <div class="wel-in"><p>這本手冊陪你逛市集：<b>吃</b>西瓜限定、<b>聽</b>後龍的聲音、<b>集</b>瓜章換優惠。</p>
-          <p class="wel-when">2027 年 6 月後龍西瓜節開幕<br>後龍鎮公所前廣場（規劃）</p></div>
+        <h1 class="wel-t"><span>歡迎來到後龍！</span><b><i class="vh">瓜點聲活｜</i>後龍夏日西瓜市集</b></h1>
+        ${train()}
+        <p class="wel-when">2027 年 6 月開幕・後龍鎮公所前廣場（規劃）</p>
       </section>
 
       <section class="top-card">
@@ -553,7 +582,7 @@
   /* ---------- 頁面渲染後的互動 ---------- */
   const after = {
     home() {
-      walkDragon(); $('#drg').onclick = pokeDragon;
+      trainGo(); walkDragon(); $('#drg').onclick = pokeDragon;
       // 隨便逛逛：隨機帶去一家店、一段聲音或一個小遊戲
       $('#roam').onclick = () => {
         const pick = a => a[Math.floor(Math.random() * a.length)], k = Math.random();
@@ -867,7 +896,21 @@
   const ROUTES = { '/': 'home', '/map': 'map', '/stamps': 'stamps', '/sound': 'sound', '/play': 'play', '/play/knock': 'knock', '/play/quiz': 'quiz', '/play/mix': 'mix' };
   const TAB = { knock: 'play', quiz: 'play', mix: 'play' };
   const GAMES = ['knock', 'quiz', 'mix'];
-  let last = '';
+  let last = '', byTrain = false;
+  // 換頁過場：舊頁淡出、新頁滑入。往右邊的分頁從右邊進來，往左邊的從左邊；點火車則由火車從左邊拉進來
+  const ORDER = ['home', 'map', 'stamps', 'sound', 'play', 'knock', 'quiz', 'mix'];
+  function leaveGhost() {
+    const r = view.getBoundingClientRect(), g = view.cloneNode(true);
+    g.removeAttribute('id'); g.className = 'ghost'; g.inert = true; g.setAttribute('aria-hidden', 'true');
+    g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px`; return g;
+  }
+  function slidePages(ghost, dir) {
+    $$('.ghost').forEach(g => g.remove());
+    view.after(ghost); setTimeout(() => ghost.remove(), 180);
+    ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-24 * dir}px)` }], { duration: 170, easing: 'ease-in', fill: 'forwards' });
+    view.getAnimations().forEach(a => a.cancel());
+    view.animate([{ opacity: 0, transform: `translateX(${44 * dir}px)` }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 90, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+  }
   function route() {
     if (!box.hidden && !location.hash.startsWith('#/box')) { box.hidden = true; document.body.classList.remove('noscroll'); cancelAnimationFrame(raf); }
     const h = location.hash.replace(/^#/, '') || '/';
@@ -881,12 +924,15 @@
     name = name || last.split('|')[0] || 'home'; q = q || new URLSearchParams(last.split('|')[1] || '');
     const prev = last.split('|')[0], changed = prev !== name;
     if (changed && GAMES.includes(prev)) { S.stop(); clearTimeout(qzTimer); cancelAnimationFrame(vizRaf); }
+    const ghost = changed && prev && !matchMedia('(prefers-reduced-motion: reduce)').matches ? leaveGhost() : null;
     last = name + '|' + q.toString();
     view.innerHTML = pages[name](q);
     if (after[name]) after[name](q);
     const tab = TAB[name] || name;
     $$('.tabs a').forEach(a => { a.classList.toggle('on', a.dataset.tab === tab); a.setAttribute('aria-current', a.dataset.tab === tab ? 'page' : 'false'); });
     if (changed) window.scrollTo(0, 0);
+    if (ghost) slidePages(ghost, byTrain ? -1 : ORDER.indexOf(name) >= ORDER.indexOf(prev) ? 1 : -1);
+    byTrain = false;
     updateCount();
   }
   const qp = new URLSearchParams(location.search).get('stamp');

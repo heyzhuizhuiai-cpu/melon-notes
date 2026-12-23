@@ -436,5 +436,15 @@ p { text-wrap: pretty; }
 /* 首頁歡迎區 */
 .welcome { background: #fff; border: 2px solid var(--ink); border-radius: var(--r); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 20px; }
 .welcome .hero { border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; box-shadow: none; }
-.wel-in { padding: 12px 16px 14px; } .wel-in p { margin: 0; font-size: 15px; line-height: 1.6; } .wel-in b { color: #B23C46; font-size: 17px; }
-.wel-in .wel-when { margin-top: 6px; font-size: 13.5px; color: var(--mute); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.wel-t { margin: 0; padding: 12px 16px 11px; display: flex; justify-content: space-between; align-items: baseline; font-family: var(--font-h); } .wel-t span { font-size: 20px; color: var(--g3); } .wel-t b { font-size: 14px; }
+/* 海線火車：四節車廂就是四個入口 */
+.train { display: block; width: 100%; height: auto; border-top: 2px solid var(--ink); } .train text { font-family: var(--font-h); font-weight: 700; } .car { cursor: pointer; } .car:active { opacity: .82; }
+.cars.come { animation: trin 1.8s cubic-bezier(.15,.75,.3,1) both; } .cars.leave { animation: trout .5s cubic-bezier(.5,0,.85,.6) both; }
+/* 換頁過場 */
+.ghost { position: fixed; z-index: 5; margin: 0; padding: 16px; pointer-events: none; } .ghost *, .ghost *::before, .ghost *::after { animation: none !important; transition: none !important; }
+.app { overflow-x: clip; } /* 滑入時不要把手機版面撐寬 */ .tabs a, .tabs a * { transition: background-color .2s, color .2s; }
+@keyframes trin { from { transform: translateX(-372px); } } @keyframes trout { to { transform: translateX(380px); } }
+.cars.come .wh { animation: spin .6s linear 3; } .cars.leave .wh { animation: spin .3s linear infinite; }
+.wel-when { margin: 0; padding: 8px 6px; text-align: center; font-size: 13px; font-weight: 700; white-space: nowrap; background: #F4EDB0; border-top: 2px solid var(--ink); }
+@media (max-width: 350px) { .wel-t span { font-size: 17px; } .wel-t b { font-size: 12.5px; } .wel-when { font-size: 12px; } }
