@@ -29,6 +29,7 @@
   const count = () => Object.keys(load()).length;
   const tcount = () => Object.keys(get(TKEY)).length;
   const byId = id => D.stores.find(s => s.id === id);
+  const pickOK = () => count() >= D.rules.coupon;   // 6 個店家章：抵用券或限量隱藏版徽章二選一；任務章只換抵用券
   const couponOK = () => count() >= D.rules.coupon || tcount() >= D.tasks.length;
 
   function addStamp(id) {
@@ -289,7 +290,7 @@
     const b = $('#sheetStamp'); if (b) b.onclick = () => addStamp(id);
   }
 
-  const dragonLines = ['我頭上的紅色小角，代表「後龍」！', '拍拍西瓜，「咚～」低沉的比較熟喔', '旁邊的黃色閃電，是我的「聲」音！', '要慢，也要漫。', '集滿 6 章可以換 30 元抵用券！', '今天的海風有點鹹鹹的～', '去「玩瓜」挑一顆好瓜給我吃！', '我是西瓜，不是恐龍啦。'];
+  const dragonLines = ['我頭上的紅色小角，代表「後龍」！', '拍拍西瓜，「咚～」低沉的比較熟喔', '旁邊的黃色閃電，是我的「聲」音！', '要慢，也要漫。', '集滿 6 章，30 元抵用券和隱藏版徽章選一個！', '今天的海風有點鹹鹹的～', '去「玩瓜」挑一顆好瓜給我吃！', '我是西瓜，不是恐龍啦。'];
 
   /* ---------- 滑著切西瓜（手感同市集官網：沿著劃的線切開，可以一直切） ---------- */
   const CUT = { rx: 67, ry: 64, cy: 9, max: 32 };
@@ -452,7 +453,7 @@
 
       <section class="top-card">
         <div><h2>從海邊，一路吃到瓜田</h2>
-          <p>${n >= D.rules.gacha ? '全部集滿！可以抽巨型扭蛋' : need && !couponOK() ? `吃過 ${n} 家，再 ${need} 家換 30 元抵用券` : '可以換 30 元抵用券了！'}</p></div>
+          <p>${n >= D.rules.gacha ? '全部集滿！可以抽巨型扭蛋' : need && !couponOK() ? `吃過 ${n} 家，再 ${need} 家換抵用券或隱藏版徽章` : pickOK() ? '抵用券或隱藏版徽章，選一個！' : '可以換 30 元抵用券了！'}</p></div>
         <button class="btn" id="scan">掃碼蓋章</button>
       </section>
 
@@ -498,8 +499,8 @@
       return `
       <h1 class="h1">我的集章 <small>${n} / ${total}</small></h1>
       <div class="card status${coupon ? ' ok' : ''}">
-        <b>${gacha ? '全部集滿！' : coupon ? '可以兌換抵用券了！' : `已集 ${n} 章，再 ${D.rules.coupon - n} 章換 30 元抵用券`}</b>
-        <span>店家章 ${D.rules.coupon} 個「或」任務章 ${D.tasks.length} 個 → 30 元市集抵用券・店家章集滿 ${D.rules.gacha} 個 → 抽巨型扭蛋（頭獎：產地直送大西瓜一整顆）</span>
+        <b>${gacha ? '全部集滿！' : pickOK() ? '可以選一份獎勵了！' : coupon ? '可以兌換抵用券了！' : `已集 ${n} 章，再 ${D.rules.coupon - n} 章選一份獎勵`}</b>
+        <ul class="rules"><li><b>店家章 ${D.rules.coupon} 個</b>30 元抵用券或隱藏版徽章<br>（二選一，徽章限量）</li><li><b>任務章 ${D.tasks.length} 個</b>30 元抵用券</li><li><b>店家章 ${D.rules.gacha} 個</b>抽巨型扭蛋，頭獎是一整顆大西瓜</li></ul>
       </div>
       <h2 class="h2 sm2">店家章</h2>
       <div class="stamps">${D.stores.map(s => o[s.id]
@@ -508,7 +509,10 @@
       <button class="btn big full" id="scan">掃店家 QR Code 蓋章</button>
       <h2 class="h2 sm2">任務章 <small>${tn} / ${D.tasks.length}・玩小遊戲拿</small></h2>
       <div class="stamps tasks">${D.tasks.map(t => `<a class="stamp task${to[t.id] ? ' on' : ''}" href="#/play/${t.id}" aria-label="${esc(t.name)}（${to[t.id] ? '已拿到' : '還沒拿到'}）"><span>${esc(t.glyph)}</span><small>${esc(t.name)}</small></a>`).join('')}</div>
-      ${coupon ? `<div class="coupon"><div><b>30 元市集抵用券</b><span>到市集服務台出示此畫面兌換（限當日）</span></div><code>MN-${String(Math.floor(first / 1000) % 10000).padStart(4, '0')}</code></div>` : ''}
+      ${pickOK() ? `<h2 class="h2 sm2">選一份獎勵 <small>二選一</small></h2>
+      <div class="picks"><div class="pick"><i>30<small>元</small></i><b>市集抵用券</b><span>限當日使用</span></div><em>或</em>
+      <div class="pick"><span class="shadow" aria-hidden="true"><img src="assets/xiaogualong.png" alt=""><b>?</b></span><b>隱藏版徽章</b><span>限量，送完為止</span></div></div>` : ''}
+      ${coupon ? `<div class="coupon"><div><b>${pickOK() ? '兌換碼' : '30 元市集抵用券'}</b><span>到市集服務台出示此畫面${pickOK() ? '，告訴服務人員要哪一份' : '兌換'}（限當日）</span></div><code>MN-${String(Math.floor(first / 1000) % 10000).padStart(4, '0')}</code></div>` : ''}
       <details class="how"><summary>怎麼集章？</summary>
         <ol><li>到吃貨地圖上的合作店家消費西瓜限定品項。</li><li>掃店家櫃台的 QR Code（用手機相機或上方按鈕）。</li><li>小瓜龍會幫你蓋章，紀錄存在這支手機，不用註冊。</li><li>到「玩瓜」玩小遊戲，可以拿任務章。</li></ol>
         <p class="sm">換手機或清除瀏覽器資料，紀錄會不見。</p>
@@ -815,7 +819,7 @@
         <div class="seal${again ? '' : ' hit'}">${food(st.id)}<small>${esc(st.id)}</small></div>
         <h2 id="modalT">${again ? '這家已經蓋過囉' : '蓋章成功！'}</h2>
         <p><b>${esc(st.name)}</b><br>目前 ${n} / ${D.stores.length} 章
-        ${!again && n === D.rules.coupon ? '<br><b class="red">恭喜！可以兌換 30 元抵用券了</b>' : ''}
+        ${!again && n === D.rules.coupon ? '<br><b class="red">恭喜！抵用券或隱藏版徽章，選一個</b>' : ''}
         ${!again && n === D.rules.gacha ? '<br><b class="red">全部集滿！到服務台抽巨型扭蛋</b>' : ''}</p>
         <a class="btn full" href="#/stamps" data-close>看我的集章</a>
       </div>`);
