@@ -456,6 +456,19 @@ p { text-wrap: pretty; }
 .wel-when { margin: 0; padding: 8px 6px; text-align: center; font-size: 13px; font-weight: 700; white-space: nowrap; background: #F4EDB0; border-top: 2px solid var(--ink); }
 @media (max-width: 350px) { .wel-t span { font-size: 17px; } .wel-t b { font-size: 12.5px; } .wel-when { font-size: 12px; } }
 /* 集章獎勵：規則列與二選一（和官網一致） */
+.booth { position: relative; } .hit { position: absolute; top: 40%; bottom: 7%; -webkit-tap-highlight-color: transparent; }
+.booth .drg-say { left: 50%; bottom: 62%; font-family: inherit; white-space: nowrap; animation: sayin .22s ease-out; } .booth .drg-say:not(:disabled) { color: #A8323A; } .booth .drg-say:disabled { cursor: default; }
+@keyframes sayin { from { opacity: 0; transform: translate(-50%, 8px) scale(.9); } }
+.keeper { transform-origin: 170px 146px; } .good { transform-box: fill-box; transform-origin: 50% 100%; }
+.keeper.up { animation: bossup .6s .1s both cubic-bezier(.3,1.5,.6,1); } .keeper.poke { animation: bosspoke .45s ease-out; } .keeper.joy { animation: bossjoy .9s ease-in-out; }
+.keeper.left { animation: bossL .9s ease-in-out; } .keeper.right { animation: bossR .9s ease-in-out; } .good.shake { animation: goodshake .5s ease-in-out; }
+.lit { animation: litup .7s .5s both cubic-bezier(.3,1.7,.5,1); }
+@keyframes bossup { from { transform: translateY(66px); } }
+@keyframes bosspoke { 30% { transform: scale(1.14, .82); } 60% { transform: translateY(-7px) scale(.94, 1.08); } }
+@keyframes bossjoy { 20%, 60% { transform: translateY(-13px) rotate(-8deg); } 40%, 80% { transform: translateY(0) rotate(8deg); } }
+@keyframes bossL { 30%, 70% { transform: translateX(-13px) rotate(-13deg); } } @keyframes bossR { 30%, 70% { transform: translateX(13px) rotate(13deg); } }
+@keyframes goodshake { 20%, 60% { transform: rotate(-5deg); } 40%, 80% { transform: rotate(5deg); } }
+@keyframes litup { from { transform: scale(0); } }
 .counter { list-style: none; margin: 0; padding: 2px 6px 14px; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; background: #EBD3A9; }
 .counter li { padding: 10px 2px 0; } .counter li + li { border-left: 2px solid #D0AE7B; }
 .counter .tag { display: inline-block; min-width: 78px; padding: 6px 4px; white-space: nowrap; border: 2px solid var(--ink); border-radius: 9px; background: var(--paper); font-weight: 700; font-size: 14px; line-height: 1.3; }

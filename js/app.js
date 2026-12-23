@@ -205,19 +205,54 @@
     const awning = Array.from({ length: 10 }, (_, i) => `<path d="M${i * 34} -2h34v31a17 14 0 0 1-34 0z" fill="${i % 2 ? '#FFFDF7' : '#D9646B'}" stroke="#1E2A1F" stroke-width="2"/>`).join('');
     const fy = x => 53 + Math.sin(Math.PI * x / 340) * 7;
     const flags = D.stores.map((_, i) => { const x = 30 + i * 25.45, on = i < n, k = i + 1 === R.coupon || i + 1 === R.gacha ? 1.25 : 1;
-      return `<g transform="translate(${x.toFixed(1)} ${fy(x).toFixed(1)}) scale(${k})">${on ? `<path d="M-10 0A10 10 0 0 0 10 0z" fill="#2E7D46"/><path d="M-7.6 0A7.6 7.6 0 0 0 7.6 0z" fill="#E0636A"/><path d="M-3 2.4v1.8M0 3.6v1.8M3 2.4v1.8" stroke="#1E2A1F" stroke-width="1.3" stroke-linecap="round"/>` : ''}<path d="M-10 0A10 10 0 0 0 10 0z" fill="${on ? 'none' : pale}" stroke="${on ? '#1E2A1F' : dim}" stroke-width="1.6" stroke-linejoin="round"/></g>`; }).join('');
+      return `<g transform="translate(${x.toFixed(1)} ${fy(x).toFixed(1)}) scale(${k})"><g${on && i >= stallSeen ? ' class="lit"' : ''}>${on ? `<path d="M-10 0A10 10 0 0 0 10 0z" fill="#2E7D46"/><path d="M-7.6 0A7.6 7.6 0 0 0 7.6 0z" fill="#E0636A"/><path d="M-3 2.4v1.8M0 3.6v1.8M3 2.4v1.8" stroke="#1E2A1F" stroke-width="1.3" stroke-linecap="round"/>` : ''}<path d="M-10 0A10 10 0 0 0 10 0z" fill="${on ? 'none' : pale}" stroke="${on ? '#1E2A1F' : dim}" stroke-width="1.6" stroke-linejoin="round"/></g></g>`; }).join('');
     const stamp = `<g transform="translate(20 103) scale(.2)"><path d="${PERF}" fill="${ok[0] ? '#FFFDF7' : pale}" stroke="${ok[0] ? '#1E2A1F' : dim}" stroke-width="10"/>${ok[0] ? '<path d="M28 28h284v224H28z" fill="#3F7690"/><path d="M28 172q71-22 142 0t142 0v80H28z" fill="#E3CE98"/>' : ''}<text x="170" y="${ok[0] ? 150 : 184}" font-size="124" fill="${ok[0] ? '#fff' : dim}" text-anchor="middle">30</text></g>`;
     const badge = `<circle cx="96" cy="139" r="20" fill="${ok[0] ? '#F4DF7A' : pale}" ${L(ok[0])}/>${ok[0] ? dragonPic(96, 138, 34, 1) : ''}<text x="96" y="${ok[0] ? 149 : 146}" font-size="${ok[0] ? 13 : 20}" fill="${ok[0] ? '#F4DF7A' : dim}" text-anchor="middle">?</text>`;
     const coupon = `<path d="M137 129h66v9a7 7 0 0 0 0 14v9h-66v-9a7 7 0 0 0 0-14z" fill="${ok[1] ? '#D5CB62' : pale}" ${L(ok[1])}/><text x="170" y="153" font-size="22" fill="${ok[1] ? '#1E2A1F' : dim}" text-anchor="middle">30</text>`;
     const ball = ok[2] ? capsule(280, 123, 36) : `<circle cx="280" cy="123" r="36" fill="${pale}" ${L(0)}/><path d="M244 123h72" ${L(0)}/><text x="280" y="114" font-size="25" fill="${dim}" text-anchor="middle">?</text>`;
     const col = (i, name, need, go) => `<li><${ok[i] ? `button class="tag on" data-go="${go}" aria-label="${name.replace('<br>', '')}可以領，看兌換券"` : 'span class="tag"'}>${ok[i] ? '可以領' : `還差 ${left[i]} 個`}</${ok[i] ? 'button' : 'span'}><strong>${name}</strong><small>${need}</small></li>`;
-    return `<svg class="stall" viewBox="0 0 340 172" role="img" aria-label="獎勵攤位：店家章 ${n} / ${D.stores.length}，任務章 ${tn} / ${D.tasks.length}">
+    return `<div class="booth"><svg class="stall" viewBox="0 0 340 172" role="img" aria-label="獎勵攤位：店家章 ${n} / ${D.stores.length}，任務章 ${tn} / ${D.tasks.length}">
       <path d="M0 0h340v172H0z" fill="#D3E3E5"/><path d="M0 122q85-16 170 0t170 0v60H0z" fill="#9CC46C"/><g fill="none" stroke="#86B255" stroke-width="4"><path d="M0 140q85-16 170 0t170 0"/></g>
       <g fill="#A57F56" stroke="#1E2A1F" stroke-width="2"><path d="M4 20h9v150H4zM327 20h9v150h-9z"/></g>
       <path d="M8 ${fy(8)}${Array.from({ length: 28 }, (_, i) => `L${20 + i * 11.4} ${fy(20 + i * 11.4).toFixed(1)}`).join('')}" fill="none" stroke="#1E2A1F" stroke-width="1.6"/>${flags}${awning}
-      <g class="keeper">${dragonPic(170, 106, 76)}</g>${stamp}${badge}${coupon}${ball}
+      <g class="keeper up">${dragonPic(170, 106, 76)}</g><g class="good" data-g="0">${stamp}${badge}</g><g class="good" data-g="1">${coupon}</g><g class="good" data-g="2">${ball}</g>
       <path d="M0 160h340v14H0z" fill="#C99F6C"/><path d="M0 160h340" stroke="#1E2A1F" stroke-width="2.2"/></svg>
+      <button class="hit" data-good="0" style="left:5%;width:30%" aria-label="看抵用券和徽章"></button><button class="hit" id="bossHit" style="left:37%;width:26%" aria-label="戳一下小瓜龍老闆"></button><button class="hit" data-good="1" style="left:39%;width:22%;top:74%" aria-label="看任務章的 30 元抵用券"></button><button class="hit" data-good="2" style="left:69%;width:26%" aria-label="看巨型扭蛋"></button>
+      <button class="drg-say" id="bossSay" aria-live="polite" hidden></button></div>
       <ul class="counter">${col(0, '抵用券<br>或徽章', `店家章 ${R.coupon} 個<br>徽章限量`, "tk")}${col(1, '30 元<br>抵用券', `任務章 ${D.tasks.length} 個<br>玩遊戲拿`, "cash")}${col(2, '巨型<br>扭蛋', `店家章 ${R.gacha} 個<br>頭獎大西瓜`, "gacha")}</ul>`;
+  }
+  /* ---------- 攤位老闆小瓜龍：開店招呼、戳牠會聊天、點獎品會介紹 ---------- */
+  let stallSeen = count(), bossN = 0, bossTimer = 0;
+  function boss() {
+    const box = $('.booth'); if (!box) return;
+    const k = $('.keeper', box), b = $('#bossSay'), n = count(), tn = tcount(), R = D.rules, T = D.tasks.length, fresh = n - stallSeen; stallSeen = n;
+    const act = c => { k.classList.remove('up', 'poke', 'left', 'right', 'joy'); void k.getBoundingClientRect(); k.classList.add(c); };
+    // go：對話框可以按，帶去店家或玩瓜
+    const say = (text, go) => {
+      b.textContent = text + (go ? ' →' : ''); b.disabled = !go; b.hidden = false; delete b.dataset.store; b.onclick = null;
+      if (go && go[0] === '#') b.onclick = () => { location.hash = go; }; else if (go) b.dataset.store = go;
+      clearTimeout(bossTimer); bossTimer = setTimeout(() => { b.hidden = true; }, go ? 6000 : 3600);
+    };
+    const progress = () => n >= R.gacha ? '12 家都逛完了，你是大老饕！' : n >= R.coupon ? `再 ${R.gacha - n} 個章，就能抽大扭蛋` : `再 ${R.coupon - n} 個章，就能選獎品`;
+    const chat = ['今天的瓜都很甜喔！', '別一直戳，我在看店啦～', '聽說拍起來低低的瓜最好吃'];
+    setTimeout(() => {
+      if (!box.isConnected || !modal.hidden || !b.hidden) return;
+      if (fresh > 0) { act('joy'); return say(`又亮 ${fresh} 片瓜！${n >= R.gacha ? '全部集滿了！' : ''}`); }
+      say(n >= R.gacha ? '全部集滿，恭喜你！' : couponOK() ? '獎品留好了，按「可以領」！' : n || tn ? '歡迎光臨！' + progress() : '歡迎光臨！先去蓋第一個章吧');
+    }, 750);
+    $('#bossHit').onclick = () => {
+      const s = byId(nextStop()), i = bossN++; S.knock(330 + Math.random() * 120, 0.09, 0.2); buzz(20); act(i % 6 === 5 ? 'joy' : 'poke');
+      if (i % 3 === 0 && s) return say(`下一站：${s.name}`, s.id);
+      say(i % 3 === 1 ? progress() : chat[Math.floor(i / 3) % chat.length]);
+    };
+    $$('.booth [data-good]').forEach(g => g.onclick = () => {
+      const i = +g.dataset.good, left = [R.coupon - n, T - tn, R.gacha - n][i], ok = left <= 0, el = $(`.good[data-g="${i}"]`, box);
+      el.classList.remove('shake'); void el.getBoundingClientRect(); el.classList.add('shake'); act(['left', 'poke', 'right'][i]); buzz(15);
+      ok ? S.ding(true) : S.knock(i === 2 ? 190 : 420, 0.1, 0.3);
+      if (i === 0) return say(ok ? '抵用券、徽章，你要哪一個？' : `抵用券、徽章選一個，再 ${left} 個章`);
+      if (i === 1) return ok ? say('這張 30 元可以領囉！') : say(`玩遊戲就有，再 ${left} 個任務章`, '#/play');
+      say(ok ? '準備好了嗎？頭獎是大西瓜！' : `頭獎是大西瓜！再 ${left} 個章就能抽`);
+    });
   }
   // 郵票捲到看得見才蓋郵戳，落下的瞬間出聲（手機要先點過畫面才准出聲，沒點過就只有動畫）
   function postmarks() {
@@ -708,7 +743,7 @@
         if (b.dataset.go === 'cash' && gift !== 'cash' && bs[0]) bs[0].click();
         $(b.dataset.go === 'gacha' ? '#tk + .tk' : '#tk').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); buzz(15);
       });
-      postmarks();
+      postmarks(); boss();
     },
     knock() { knockGame(); },
     quiz() { quizGame(); },
