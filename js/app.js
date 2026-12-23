@@ -52,7 +52,7 @@
       <p><b>${esc(t.name)}</b><br>任務章 ${tcount()} / ${D.tasks.length}
       ${tcount() === D.tasks.length ? '<br><b class="red">三個任務章集滿，可以兌換 30 元抵用券！</b>' : ''}</p>
       <button class="btn full" data-close>繼續玩</button>
-      <a class="btn ghost full" href="#/stamps" data-close>看我的集章</a></div>`, true);
+      <a class="btn ghost full" href="#/stamps" data-close>${tcount() === D.tasks.length ? '看我的兌換券' : '看我的集章'}</a></div>`, true);
     return true;
   }
 
@@ -107,6 +107,23 @@
   };
   // cells：[欄, 列, 大小, 零件, 底色, 圖色]
   const tiles = (w, h, cells) => `<svg class="tile" viewBox="0 0 ${w * 100} ${h * 100}" aria-hidden="true">${cells.map(([x, y, s, p, b, f]) => `<svg x="${x * 100}" y="${y * 100}" width="${s * 100}" height="${s * 100}" viewBox="0 0 100 100"><path d="M0 0h100v100H0z" fill="${C[b]}"/>${PART[p](C[b], C[f])}</svg>`).join('')}</svg>`;
+
+  /* ---------- 兌換券 ---------- */
+  let gift = 'cash';          // 二選一目前看的是哪一張
+  const ticket = kind => {
+    const st = Object.values(load()).sort((a, b) => a - b), tk = Object.values(get(TKEY)).sort((a, b) => a - b);
+    const code = String(Math.floor(Math.min(...st, ...tk) / 1000) % 10000).padStart(4, '0');
+    const d = new Date(Math.min(st.length >= D.rules.coupon ? st[D.rules.coupon - 1] : Infinity, tk.length >= D.tasks.length ? tk[D.tasks.length - 1] : Infinity));
+    const badge = kind === 'badge', band = [['ball', 'g2', 'cr'], ['diag', 'y', 'cr'], ['quarter', 'r', 'cr'], ['arcs', 'cr', 'g2'], ['turbine', 'g', 'cr'], ['stamp', 'cr', 'r'], ['diag2', 'g2', 'y'], ['dot', 'y', 'r']];
+    return `<section class="tk ${kind}" aria-label="${badge ? '隱藏版徽章兌換券' : '30 元市集抵用券'}">
+      <div class="tk-band">${tiles(8, 1, band.map(([p, b, f], i) => [i, 0, 1, p, b, f]))}</div>
+      <div class="tk-main"><div><small>後龍夏日西瓜市集</small>
+        ${badge ? '<b class="tk-t">隱藏版徽章</b><span>限量，送完為止</span>' : '<b class="tk-v">30<i>元</i></b><b class="tk-t">市集抵用券</b>'}</div>
+        <span class="tk-pic"><img src="assets/xiaogualong.png" alt="">${badge ? '<b>?</b>' : ''}</span></div>
+      <div class="tk-stub"><div><small>兌換碼</small><code>MN-${code}</code></div>
+        <p>到市集服務台<br>出示這張券</p></div>
+      <p class="tk-day">${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} 集滿・限當日${badge ? '兌換' : '使用'}</p></section>`;
+  };
 
   /* ---------- 西瓜圖（切西瓜、挑瓜共用；瓜紋同 Logo 的西瓜球） ---------- */
   // 小瓜龍同款：深綠瓜身＋手繪波浪紋
@@ -495,13 +512,15 @@
     stamps() {
       const o = load(), n = count(), total = D.stores.length, to = get(TKEY), tn = tcount();
       const coupon = couponOK(), gacha = n >= D.rules.gacha;
-      const first = Math.min(...Object.values(o).concat(Object.values(to)));
       return `
       <h1 class="h1">我的集章 <small>${n} / ${total}</small></h1>
       <div class="card status${coupon ? ' ok' : ''}">
         <b>${gacha ? '全部集滿！' : pickOK() ? '可以選一份獎勵了！' : coupon ? '可以兌換抵用券了！' : `已集 ${n} 章，再 ${D.rules.coupon - n} 章選一份獎勵`}</b>
         <ul class="rules"><li><b>店家章 ${D.rules.coupon} 個</b>30 元抵用券或隱藏版徽章<br>（二選一，徽章限量）</li><li><b>任務章 ${D.tasks.length} 個</b>30 元抵用券</li><li><b>店家章 ${D.rules.gacha} 個</b>抽巨型扭蛋，頭獎是一整顆大西瓜</li></ul>
       </div>
+      ${coupon ? `<h2 class="h2 sm2">我的兌換券${pickOK() ? ' <small>二選一，兌換前都能換</small>' : ''}</h2>
+      ${pickOK() ? `<div class="tk-pick" role="group" aria-label="選一份獎勵"><button data-gift="cash">30 元抵用券</button><button data-gift="badge">隱藏版徽章</button></div>` : ''}
+      <div id="tk">${ticket(pickOK() ? gift : 'cash')}</div>` : ''}
       <h2 class="h2 sm2">店家章</h2>
       <div class="stamps">${D.stores.map(s => o[s.id]
         ? `<button class="stamp on" data-store="${s.id}" aria-label="${esc(s.name)}（已蓋章）">${food(s.id)}<small>${esc(s.name)}</small></button>`
@@ -509,10 +528,6 @@
       <button class="btn big full" id="scan">掃店家 QR Code 蓋章</button>
       <h2 class="h2 sm2">任務章 <small>${tn} / ${D.tasks.length}・玩小遊戲拿</small></h2>
       <div class="stamps tasks">${D.tasks.map(t => `<a class="stamp task${to[t.id] ? ' on' : ''}" href="#/play/${t.id}" aria-label="${esc(t.name)}（${to[t.id] ? '已拿到' : '還沒拿到'}）"><span>${esc(t.glyph)}</span><small>${esc(t.name)}</small></a>`).join('')}</div>
-      ${pickOK() ? `<h2 class="h2 sm2">選一份獎勵 <small>二選一</small></h2>
-      <div class="picks"><div class="pick"><i>30<small>元</small></i><b>市集抵用券</b><span>限當日使用</span></div><em>或</em>
-      <div class="pick"><span class="shadow" aria-hidden="true"><img src="assets/xiaogualong.png" alt=""><b>?</b></span><b>隱藏版徽章</b><span>限量，送完為止</span></div></div>` : ''}
-      ${coupon ? `<div class="coupon"><div><b>${pickOK() ? '兌換碼' : '30 元市集抵用券'}</b><span>到市集服務台出示此畫面${pickOK() ? '，告訴服務人員要哪一份' : '兌換'}（限當日）</span></div><code>MN-${String(Math.floor(first / 1000) % 10000).padStart(4, '0')}</code></div>` : ''}
       <details class="how"><summary>怎麼集章？</summary>
         <ol><li>到吃貨地圖上的合作店家消費西瓜限定品項。</li><li>掃店家櫃台的 QR Code（用手機相機或上方按鈕）。</li><li>小瓜龍會幫你蓋章，紀錄存在這支手機，不用註冊。</li><li>到「玩瓜」玩小遊戲，可以拿任務章。</li></ol>
         <p class="sm">換手機或清除瀏覽器資料，紀錄會不見。</p>
@@ -640,6 +655,10 @@
       };
     },
 
+    stamps() {
+      const bs = $$('.tk-pick button'), mark = () => bs.forEach(b => b.setAttribute('aria-pressed', b.dataset.gift === gift));
+      mark(); bs.forEach(b => b.onclick = () => { if (gift === b.dataset.gift) return; gift = b.dataset.gift; mark(); $('#tk').innerHTML = ticket(gift); buzz(15); });
+    },
     knock() { knockGame(); },
     quiz() { quizGame(); },
     mix() { mixer(); }
@@ -821,7 +840,7 @@
         <p><b>${esc(st.name)}</b><br>目前 ${n} / ${D.stores.length} 章
         ${!again && n === D.rules.coupon ? '<br><b class="red">恭喜！抵用券或隱藏版徽章，選一個</b>' : ''}
         ${!again && n === D.rules.gacha ? '<br><b class="red">全部集滿！到服務台抽巨型扭蛋</b>' : ''}</p>
-        <a class="btn full" href="#/stamps" data-close>看我的集章</a>
+        <a class="btn full" href="#/stamps" data-close>${!again && n === D.rules.coupon ? '看我的兌換券' : '看我的集章'}</a>
       </div>`);
   }
 
