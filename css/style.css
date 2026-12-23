@@ -375,7 +375,7 @@ p { text-wrap: pretty; }
 /* ==== 提案：集章地圖（首頁）＋每家店的食物插圖 ==== */
 .food { display: block; width: 100%; height: 100%; overflow: visible; }
 .top-card { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
-.top-card > div { flex: 1; min-width: 0; } .top-card h1 { margin: 0; font-family: var(--font-h); font-size: 21px; line-height: 1.3; color: var(--g3); white-space: nowrap; }
+.top-card > div { flex: 1; min-width: 0; } .top-card h2 { margin: 0; font-family: var(--font-h); font-size: 21px; line-height: 1.3; color: var(--g3); white-space: nowrap; }
 .top-card p { font-size: 13.5px; color: var(--mute); margin: 2px 0 0; } .top-card .btn { flex: none; font-size: 15px; padding: 10px 14px; }
 .walk { position: relative; margin: 14px 0 20px; border: 2px solid var(--ink); border-radius: var(--r); overflow: hidden; box-shadow: var(--shadow); }
 .walk > svg { display: block; width: 100%; height: auto; }
@@ -399,7 +399,7 @@ p { text-wrap: pretty; }
 .store-g { background: #fff; width: 58px; height: 58px; padding: 7px; } .store.done .store-g { background: #F8D9DB; }
 .stamp:not(.task) .food { width: 62%; height: 62%; } .stamp:not(.task):not(.on) .food { opacity: .32; filter: grayscale(1); }
 .seal .food { width: 58%; height: 58%; margin: 0 auto; }
-@media (max-width: 350px) { .top-card h1 { font-size: 17px; } .top-card p { font-size: 12.5px; } .top-card .btn { font-size: 14px; padding: 9px 11px; } .spot { width: 94px; margin-left: -47px; } .spot i { width: 64px; height: 64px; } .spot span { font-size: 11px; padding: 1px 4px; } }
+@media (max-width: 350px) { .top-card h2 { font-size: 17px; } .top-card p { font-size: 12.5px; } .top-card .btn { font-size: 14px; padding: 9px 11px; } .spot { width: 94px; margin-left: -47px; } .spot i { width: 64px; height: 64px; } .spot span { font-size: 11px; padding: 1px 4px; } }
 @media (prefers-reduced-motion: reduce) { .drg-b, .modal.sheet .modal-box { animation: none; } }
 .prog #scan, .top-card #scan { margin: 0; } /* 首頁的掃碼按鈕不需要集章頁的上方間距 */
 /* 收斂：只有食物圓圈有外框，其餘都是平塗色塊；店名和地名直接用文字 */
@@ -433,3 +433,8 @@ p { text-wrap: pretty; }
 .drg.doze .zzz { display: block; position: absolute; left: 86%; bottom: 34%; white-space: nowrap; font-weight: 900; line-height: 1; color: var(--ink); pointer-events: none; } .drg.doze.edge .zzz { left: auto; right: 86%; bottom: 62%; }
 .zzz i { font-style: normal; font-size: 11px; display: inline-block; margin-right: 2px; animation: zzz 3s ease-in-out infinite; } .zzz i:nth-child(2) { font-size: 14px; animation-delay: .35s; margin-bottom: 4px; } .zzz i:nth-child(3) { font-size: 17px; animation-delay: .7s; margin-bottom: 9px; }
 @keyframes zzz { 0%, 100% { opacity: .55; } 50% { opacity: 1; transform: translateY(-3px); } }
+/* 首頁歡迎區 */
+.welcome { background: #fff; border: 2px solid var(--ink); border-radius: var(--r); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 20px; }
+.welcome .hero { border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; box-shadow: none; }
+.wel-in { padding: 12px 16px 14px; } .wel-in p { margin: 0; font-size: 15px; line-height: 1.6; } .wel-in b { color: #B23C46; font-size: 17px; }
+.wel-in .wel-when { margin-top: 6px; font-size: 13.5px; color: var(--mute); }

@@ -393,8 +393,17 @@
     home() {
       const n = count(), need = Math.max(0, D.rules.coupon - n), cuts = get(CKEY).n || 0;
       return `
+      <section class="welcome">
+        <div class="hero">
+          <div class="hero-in"><p class="kicker">歡迎來到後龍！</p><h1>瓜點聲活</h1><p class="hero-d">後龍夏日西瓜市集</p></div>
+          ${tiles(2, 2, [[0, 0, 1, 'ball', 'cr', 'g'], [1, 0, 1, 'arcs', 'r', 'cr'], [0, 1, 1, 'turbine', 'y', 'g2'], [1, 1, 1, 'diag', 'cr', 'r']])}
+        </div>
+        <div class="wel-in"><p>這本手冊陪你逛市集：<b>吃</b>西瓜限定、<b>聽</b>後龍的聲音、<b>集</b>瓜章換優惠。</p>
+          <p class="wel-when">2027 年 6 月後龍西瓜節開幕<br>後龍鎮公所前廣場（規劃）</p></div>
+      </section>
+
       <section class="top-card">
-        <div><h1>從海邊，一路吃到瓜田</h1>
+        <div><h2>從海邊，一路吃到瓜田</h2>
           <p>${n >= D.rules.gacha ? '全部集滿！可以抽巨型扭蛋' : need && !couponOK() ? `吃過 ${n} 家，再 ${need} 家換 30 元抵用券` : '可以換 30 元抵用券了！'}</p></div>
         <button class="btn" id="scan">掃碼蓋章</button>
       </section>

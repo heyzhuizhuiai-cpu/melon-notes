@@ -1,5 +1,5 @@
 /* 離線快取：市集現場訊號差也打得開。改了檔案就把 VERSION 加一。 */
-const VERSION = 'mn-v36-20261223';
+const VERSION = 'mn-v37-20261223';
 const FONTS = 'mn-fonts-v1';
 const FILES = ['./index.html', './manifest.webmanifest', './css/style.css', './js/data.js', './js/sound.js', './js/app.js',
   './assets/logo_green.png', './assets/logo_white.png', './assets/xiaogualong.png', './assets/pattern_seeds.svg', './assets/pattern_trail.svg',
