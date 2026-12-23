@@ -140,10 +140,9 @@ a.card:active, .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var
 .got { font-weight: 900; color: var(--red); font-size: 14px; }
 
 /* ---- 集章 ---- */
-.status { background: #FFF4D6; }
-.status.ok { background: #FCEEEF; }
-.status b { display: block; font-size: 16px; }
-.status span { font-size: 12.5px; color: var(--mute); }
+.status { padding: 0; overflow: hidden; }
+.status > b { display: block; padding: 13px 16px 11px; font-size: 20px; line-height: 1.35; color: var(--g3); border-bottom: 2px solid var(--ink); }
+.stall { display: block; width: 100%; height: auto; } .stall text { font-family: var(--font-h); font-weight: 700; }
 .stamps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
 .stamp { aspect-ratio: 1; border: 2px dashed #B8B09A; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; position: relative; }
 .stamp span { font-size: 22px; font-weight: 900; color: #C9C1AA; line-height: 1; }
@@ -457,23 +456,15 @@ p { text-wrap: pretty; }
 .wel-when { margin: 0; padding: 8px 6px; text-align: center; font-size: 13px; font-weight: 700; white-space: nowrap; background: #F4EDB0; border-top: 2px solid var(--ink); }
 @media (max-width: 350px) { .wel-t span { font-size: 17px; } .wel-t b { font-size: 12.5px; } .wel-when { font-size: 12px; } }
 /* 集章獎勵：規則列與二選一（和官網一致） */
-.status .rules { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 5px; font-size: 14px; line-height: 1.5; }
-.status .rules li { display: grid; grid-template-columns: 6.4em 1fr; gap: 8px; }
-.status .rules b { font-size: 14px; font-family: inherit; }
+.counter { list-style: none; margin: 0; padding: 2px 6px 14px; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; background: #EBD3A9; }
+.counter li { padding: 10px 2px 0; } .counter li + li { border-left: 2px solid #D0AE7B; }
+.counter .tag { display: inline-block; min-width: 78px; padding: 6px 4px; white-space: nowrap; border: 2px solid var(--ink); border-radius: 9px; background: var(--paper); font-weight: 700; font-size: 14px; line-height: 1.3; }
+.counter .tag.on { background: #C8434A; color: #fff; box-shadow: 0 3px 0 var(--ink); } .counter .tag.on:active { transform: translateY(3px); box-shadow: none; }
+.counter strong { display: block; margin-top: 11px; font-size: 15px; line-height: 1.35; } .counter small { display: block; margin-top: 2px; font-size: 13px; color: #57482F; }
 .tk-pick { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 14px; border: 2px solid var(--ink); border-radius: 99px; background: #fff; overflow: hidden; }
 .tk-pick button { min-height: 46px; padding: 0 6px; border: 0; background: none; color: var(--ink); font: 700 15px/1.2 var(--font); cursor: pointer; } .tk-pick button[aria-pressed="true"] { background: var(--ink); color: #fff; }
-/* 兌換券：上面是券面，撕線以下是票根 */
-.tk { position: relative; overflow: hidden; border: 2px solid var(--ink); border-radius: 20px; background: #fff; box-shadow: var(--shadow); animation: tkin .45s cubic-bezier(.2,.9,.3,1.2) both; }
+/* 兌換券：後龍郵票，郵戳最後才蓋上去 */
+.tk { display: block; width: 100%; height: auto; overflow: visible; animation: tkin .45s cubic-bezier(.2,.9,.3,1.2) both; } #tk + .tk { margin-top: 22px; }
+.tk text { font-family: var(--font-h); font-weight: 700; } .tk svg { max-width: none; }
+.tk-mark { transform-box: fill-box; transform-origin: center; transform: rotate(-12deg); opacity: 0; } .tk.hit .tk-mark { opacity: 1; animation: seal .45s .35s both cubic-bezier(.3,1.6,.6,1); }
 @keyframes tkin { from { opacity: 0; transform: translateY(14px) rotate(-1.5deg); } }
-.tk-band { border-bottom: 2px solid var(--ink); } .tk-band .tile { display: block; width: 100%; height: auto; }
-.tk-main { position: relative; display: flex; justify-content: space-between; align-items: center; min-height: 168px; padding: 18px 16px 22px 22px; }
-.tk-main small { display: block; font-size: 13px; font-weight: 700; color: var(--mute); } .tk-main b { display: block; font-family: var(--font-h); font-weight: 700; } .tk-main > div > span { display: block; margin-top: 6px; font-size: 14px; }
-.tk-v { margin: 6px 0 4px; font-size: 76px; line-height: 1; color: var(--red2); } .tk-v i { margin-left: 5px; font-size: 26px; font-style: normal; } .tk-t { font-size: 22px; line-height: 1.3; }
-.tk-pic { position: relative; flex: none; width: 118px; } .tk-pic img { display: block; width: 100%; }
-.tk.badge .tk-main { background: #24473A; color: #fff; } .tk.badge .tk-main small { color: #DCE8D2; } .tk-pic img { transform: scale(1.45); } .tk.badge .tk-pic { overflow: hidden; } .tk.badge .tk-main .tk-t { margin-top: 8px; font-size: 27px; color: #F4DF7A; }
-.tk.badge .tk-pic { display: grid; place-items: center; width: 124px; height: 124px; border-radius: 50%; background: #F4DF7A; border: 2px solid var(--ink); } .tk.badge .tk-pic img { width: 92px; filter: brightness(0); } .tk.badge .tk-pic b { position: absolute; top: 48%; left: 0; right: 0; text-align: center; font-size: 34px; line-height: 1; color: #F4DF7A; }
-.tk-stub { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 22px 14px; background: #F4EDB0; border-top: 2px dashed var(--ink); }
-.tk-stub::before, .tk-stub::after { content: ''; position: absolute; top: -13px; width: 24px; height: 24px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); } .tk-stub::before { left: -14px; } .tk-stub::after { right: -14px; }
-.tk-stub small { display: block; font-size: 12.5px; font-weight: 700; } .tk-stub code { font: 700 29px/1.2 var(--font-h); letter-spacing: .03em; white-space: nowrap; } .tk-stub p { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.5; text-align: right; }
-.tk-day { margin: 0; padding: 0 22px 14px; background: #F4EDB0; font-size: 13px; }
-@media (max-width: 350px) { .tk-main { padding: 16px 12px 20px 16px; } .tk-v { font-size: 64px; } .tk-pic { width: 96px; } .tk.badge .tk-pic { width: 100px; height: 100px; } .tk.badge .tk-pic img { width: 74px; } .tk.badge .tk-main .tk-t { font-size: 23px; } .tk-stub { padding: 16px 16px 12px; } .tk-stub code { font-size: 25px; } .tk-stub p { font-size: 13px; } .tk-day { padding: 0 16px 12px; } }

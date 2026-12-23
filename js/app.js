@@ -108,23 +108,6 @@
   // cells：[欄, 列, 大小, 零件, 底色, 圖色]
   const tiles = (w, h, cells) => `<svg class="tile" viewBox="0 0 ${w * 100} ${h * 100}" aria-hidden="true">${cells.map(([x, y, s, p, b, f]) => `<svg x="${x * 100}" y="${y * 100}" width="${s * 100}" height="${s * 100}" viewBox="0 0 100 100"><path d="M0 0h100v100H0z" fill="${C[b]}"/>${PART[p](C[b], C[f])}</svg>`).join('')}</svg>`;
 
-  /* ---------- 兌換券 ---------- */
-  let gift = 'cash';          // 二選一目前看的是哪一張
-  const ticket = kind => {
-    const st = Object.values(load()).sort((a, b) => a - b), tk = Object.values(get(TKEY)).sort((a, b) => a - b);
-    const code = String(Math.floor(Math.min(...st, ...tk) / 1000) % 10000).padStart(4, '0');
-    const d = new Date(Math.min(st.length >= D.rules.coupon ? st[D.rules.coupon - 1] : Infinity, tk.length >= D.tasks.length ? tk[D.tasks.length - 1] : Infinity));
-    const badge = kind === 'badge', band = [['ball', 'g2', 'cr'], ['diag', 'y', 'cr'], ['quarter', 'r', 'cr'], ['arcs', 'cr', 'g2'], ['turbine', 'g', 'cr'], ['stamp', 'cr', 'r'], ['diag2', 'g2', 'y'], ['dot', 'y', 'r']];
-    return `<section class="tk ${kind}" aria-label="${badge ? '隱藏版徽章兌換券' : '30 元市集抵用券'}">
-      <div class="tk-band">${tiles(8, 1, band.map(([p, b, f], i) => [i, 0, 1, p, b, f]))}</div>
-      <div class="tk-main"><div><small>後龍夏日西瓜市集</small>
-        ${badge ? '<b class="tk-t">隱藏版徽章</b><span>限量，送完為止</span>' : '<b class="tk-v">30<i>元</i></b><b class="tk-t">市集抵用券</b>'}</div>
-        <span class="tk-pic"><img src="assets/xiaogualong.png" alt="">${badge ? '<b>?</b>' : ''}</span></div>
-      <div class="tk-stub"><div><small>兌換碼</small><code>MN-${code}</code></div>
-        <p>到市集服務台<br>出示這張券</p></div>
-      <p class="tk-day">${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} 集滿・限當日${badge ? '兌換' : '使用'}</p></section>`;
-  };
-
   /* ---------- 西瓜圖（切西瓜、挑瓜共用；瓜紋同 Logo 的西瓜球） ---------- */
   // 小瓜龍同款：深綠瓜身＋手繪波浪紋
   let melonN = 0;
@@ -183,6 +166,69 @@
       <g transform="translate(30 6) rotate(-8)"><path d="M-11-4A11 11 0 0 0 11-4z" fill="#4F8F45"/><path d="M-9-4A9 9 0 0 0 9-4z" fill="#F3F7E9"/><path d="M-7.5-4A7.5 7.5 0 0 0 7.5-4z" fill="#DE7B7F"/></g></g>`;
   const mill = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})" fill="#fff"><path d="M-2.5 0h5v44h-5z"/><g class="spin">${[0, 120, 240].map(a => `<path d="M-2.5 0L0-26 2.5 0z" transform="rotate(${a})"/>`).join('')}</g><circle r="3.5"/></g>`;
   const trail = 'M-36 98C10 86 34 96 64 96S140 108 180 108 260 96 296 96C398 96 398 276 296 276S220 288 180 288 100 276 64 276C-38 276-38 446 64 446S140 458 180 458 260 446 296 446C398 446 398 614 296 614S220 626 180 626 100 614 64 614';
+  /* ---------- 兌換券：三張後龍郵票，風景取自首頁集章地圖的三區 ---------- */
+  let gift = 'cash';          // 二選一目前看的是哪一張
+  const PRIZE = { cash: ['市集抵用券', '海邊'], badge: ['隱藏版徽章', '車站街區'], gacha: ['巨型扭蛋', '瓜田'] };
+  // 郵票齒孔外框：340 × 280，每 20 一個齒，四個角留 14 的直邊
+  const PERF = (() => { const e = (n, d, s, a) => d + s * 14 + Array(n).fill(a).join(d + s * 8) + d + s * 14; return 'M0 0' + e(16, 'h', 1, 'a6 6 0 0 0 12 0') + e(13, 'v', 1, 'a6 6 0 0 0 0 12') + e(16, 'h', -1, 'a6 6 0 0 0-12 0') + e(13, 'v', -1, 'a6 6 0 0 0 0-12') + 'z'; })();
+  const dragonPic = (cx, cy, w, dark) => `<svg x="${cx - w / 2}" y="${cy - w / 2}" width="${w}" height="${w}" viewBox="180 215 680 690"><image href="assets/xiaogualong.png" width="1035" height="1121"${dark ? ' style="filter:brightness(0)"' : ''}/></svg>`;
+  // 扭蛋：透明上蓋裡裝一顆西瓜
+  const capsule = (cx, cy, r) => `<g stroke="#1E2A1F" stroke-width="3"><circle cx="${cx}" cy="${cy}" r="${r}" fill="#E4F1F4"/><svg x="${cx - r * .66}" y="${cy - r * .86}" width="${r * 1.32}" height="${r * 1.4}" stroke="none">${melonWhole().replace('<svg class="melon"', '<svg width="100%" height="100%"')}</svg>
+      <path d="M${cx - r} ${cy}A${r} ${r} 0 0 0 ${cx + r} ${cy}z" fill="#D9646B"/><path d="M${cx - r} ${cy}h${2 * r}l${-r * .02} ${r * .17}h${-r * 1.96}z" fill="#FFFDF7"/></g><path d="M${cx - r * .76} ${cy - r * .28}A${r * .81} ${r * .81} 0 0 1 ${cx - r * .34} ${cy - r * .73}" fill="none" stroke="#fff" stroke-width="${r * .1}" stroke-linecap="round"/>`;
+  const stampScene = kind => {
+    const way = 'M-10 146C50 126 100 158 154 146S258 128 318 146', T = (x, y, s, w, f, a = 'start') => `<text x="${x}" y="${y}" font-size="${s}" fill="${f}" text-anchor="${a}">${w}</text>`;
+    const road = `<path d="${way}" fill="none" stroke="#fff" stroke-width="14"/><path d="${way}" fill="none" stroke="#D9B98A" stroke-width="3" stroke-dasharray="1 10" stroke-linecap="round"/>`;
+    if (kind === 'cash') return `<path d="M0 0h308v170H0z" fill="#F1E6C8"/><path d="M0 0h308v122q-77 9-154 0T0 122z" fill="#E3CE98"/><path d="M0 0h308v115q-77 9-154 0T0 115z" fill="#3F7690"/>
+      <g fill="none" stroke="#6496AD" stroke-width="2.5" stroke-linecap="round">${[[150, 20], [262, 26], [18, 98], [128, 96], [250, 52]].map(([x, y]) => `<path d="M${x} ${y}q6-6 12 0t12 0 12 0"/>`).join('')}</g>
+      ${mill(176, 44, 1)}${mill(204, 34, 1.25)}<path d="M112 86h34l-7 11h-20z" fill="#fff"/><path d="M128 84V64l14 20z" fill="#E98A8F"/>${road}${dragonPic(256, 108, 82)}
+      ${T(14, 58, 58, '30', '#fff')}${T(85, 58, 22, '元', '#fff')}${T(16, 84, 17, '市集抵用券', '#fff')}`;
+    if (kind === 'badge') return `<path d="M0 0h308v170H0z" fill="#F1E6C8"/><g transform="translate(-26 -276)">${street()}</g><path d="M0 125h308" stroke="#CDBA88" stroke-width="3"/><path d="M0 0h308v170H0z" fill="#1D3446" opacity=".74"/>
+      ${[[150, 24], [182, 60], [24, 84], [126, 74], [292, 22]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="#F4DF7A"/>`).join('')}<circle cx="238" cy="76" r="52" fill="#F4DF7A"/><g opacity=".5">${road}</g>
+      ${dragonPic(238, 90, 104, 1)}${T(238, 121, 35, '?', '#F4DF7A', 'middle')}${T(14, 40, 25, '隱藏版徽章', '#F4DF7A')}${T(15, 62, 14.5, '限量，送完為止', '#fff')}`;
+    return `<path d="M0 0h308v170H0z" fill="#F1E6C8"/><path d="M0 24q77-11 154 0t154 0v150H0z" fill="#9CC46C"/><g fill="none" stroke="#86B255" stroke-width="5">${[48, 74, 100, 126, 170].map(y => `<path d="M0 ${y}q77-11 154 0t154 0"/>`).join('')}</g>
+      ${road}${fieldMelon(52, 116, .95)}${fieldMelon(132, 116, .7)}${capsule(238, 86, 60)}${T(14, 52, 31, '巨型扭蛋', '#1E2A1F')}${T(15, 77, 14.5, '抽一次，頭獎大西瓜', '#1E2A1F')}`;
+  };
+  const ticket = kind => {
+    const st = Object.values(load()).sort((a, b) => a - b), tk = Object.values(get(TKEY)).sort((a, b) => a - b), at = (l, n) => l.length >= n ? l[n - 1] : Infinity;
+    const code = String(Math.floor(Math.min(...st, ...tk) / 1000) % 10000).padStart(4, '0');
+    const d = new Date(kind === 'gacha' ? at(st, D.rules.gacha) : Math.min(at(st, D.rules.coupon), kind === 'cash' ? at(tk, D.tasks.length) : Infinity)), day = `${d.getMonth() + 1}.${d.getDate()}`;
+    return `<svg class="tk" viewBox="-2 -2 344 289" role="img" aria-label="${PRIZE[kind][0]}兌換券，兌換碼 MN-${code}，${day} 集滿，限當日到市集服務台兌換">
+      <path d="${PERF}" transform="translate(0 3.5)" fill="#1E2A1F"/><path d="${PERF}" fill="#FFFDF7" stroke="#1E2A1F" stroke-width="1.8" stroke-linejoin="round"/>
+      <svg x="16" y="16" width="308" height="170" viewBox="0 0 308 170">${stampScene(kind)}</svg><path d="M16 16h308v170H16z" fill="none" stroke="#1E2A1F" stroke-width="2.5"/>
+      <text x="18" y="221" font-size="29">MN-${code}</text><text x="19" y="243" font-size="14">到市集服務台出示這張郵票</text><text x="19" y="263" font-size="13" fill="#5D6658">後龍夏日西瓜市集・限當日</text>
+      <g class="tk-mark" fill="none" stroke="#C8434A"><circle cx="281" cy="221" r="36" fill="#FFFDF7" stroke-width="3.5"/><circle cx="281" cy="221" r="29.5" stroke-width="1.6"/><g fill="#C8434A" stroke="none" text-anchor="middle"><text x="281" y="211" font-size="11.5">${PRIZE[kind][1]}</text><text x="281" y="229" font-size="18">${day}</text><text x="281" y="242" font-size="10.5">集滿</text></g></g></svg>`;
+  };
+  // 獎勵攤位：棚下 12 片西瓜旗＝12 個店家章；獎品還沒拿到是空白輪廓，達成才上色
+  function rewardStall(n, tn) {
+    const R = D.rules, left = [R.coupon - n, D.tasks.length - tn, R.gacha - n], ok = left.map(l => l <= 0);
+    const L = on => on ? 'stroke="#1E2A1F" stroke-width="2.2"' : 'stroke="#A8946B" stroke-width="2" stroke-dasharray="4 3"', pale = '#F6F0DF', dim = '#A8946B';
+    const awning = Array.from({ length: 10 }, (_, i) => `<path d="M${i * 34} -2h34v31a17 14 0 0 1-34 0z" fill="${i % 2 ? '#FFFDF7' : '#D9646B'}" stroke="#1E2A1F" stroke-width="2"/>`).join('');
+    const fy = x => 53 + Math.sin(Math.PI * x / 340) * 7;
+    const flags = D.stores.map((_, i) => { const x = 30 + i * 25.45, on = i < n, k = i + 1 === R.coupon || i + 1 === R.gacha ? 1.25 : 1;
+      return `<g transform="translate(${x.toFixed(1)} ${fy(x).toFixed(1)}) scale(${k})">${on ? `<path d="M-10 0A10 10 0 0 0 10 0z" fill="#2E7D46"/><path d="M-7.6 0A7.6 7.6 0 0 0 7.6 0z" fill="#E0636A"/><path d="M-3 2.4v1.8M0 3.6v1.8M3 2.4v1.8" stroke="#1E2A1F" stroke-width="1.3" stroke-linecap="round"/>` : ''}<path d="M-10 0A10 10 0 0 0 10 0z" fill="${on ? 'none' : pale}" stroke="${on ? '#1E2A1F' : dim}" stroke-width="1.6" stroke-linejoin="round"/></g>`; }).join('');
+    const stamp = `<g transform="translate(20 103) scale(.2)"><path d="${PERF}" fill="${ok[0] ? '#FFFDF7' : pale}" stroke="${ok[0] ? '#1E2A1F' : dim}" stroke-width="10"/>${ok[0] ? '<path d="M28 28h284v224H28z" fill="#3F7690"/><path d="M28 172q71-22 142 0t142 0v80H28z" fill="#E3CE98"/>' : ''}<text x="170" y="${ok[0] ? 150 : 184}" font-size="124" fill="${ok[0] ? '#fff' : dim}" text-anchor="middle">30</text></g>`;
+    const badge = `<circle cx="96" cy="139" r="20" fill="${ok[0] ? '#F4DF7A' : pale}" ${L(ok[0])}/>${ok[0] ? dragonPic(96, 138, 34, 1) : ''}<text x="96" y="${ok[0] ? 149 : 146}" font-size="${ok[0] ? 13 : 20}" fill="${ok[0] ? '#F4DF7A' : dim}" text-anchor="middle">?</text>`;
+    const coupon = `<path d="M137 129h66v9a7 7 0 0 0 0 14v9h-66v-9a7 7 0 0 0 0-14z" fill="${ok[1] ? '#D5CB62' : pale}" ${L(ok[1])}/><text x="170" y="153" font-size="22" fill="${ok[1] ? '#1E2A1F' : dim}" text-anchor="middle">30</text>`;
+    const ball = ok[2] ? capsule(280, 123, 36) : `<circle cx="280" cy="123" r="36" fill="${pale}" ${L(0)}/><path d="M244 123h72" ${L(0)}/><text x="280" y="114" font-size="25" fill="${dim}" text-anchor="middle">?</text>`;
+    const col = (i, name, need, go) => `<li><${ok[i] ? `button class="tag on" data-go="${go}" aria-label="${name.replace('<br>', '')}可以領，看兌換券"` : 'span class="tag"'}>${ok[i] ? '可以領' : `還差 ${left[i]} 個`}</${ok[i] ? 'button' : 'span'}><strong>${name}</strong><small>${need}</small></li>`;
+    return `<svg class="stall" viewBox="0 0 340 172" role="img" aria-label="獎勵攤位：店家章 ${n} / ${D.stores.length}，任務章 ${tn} / ${D.tasks.length}">
+      <path d="M0 0h340v172H0z" fill="#D3E3E5"/><path d="M0 122q85-16 170 0t170 0v60H0z" fill="#9CC46C"/><g fill="none" stroke="#86B255" stroke-width="4"><path d="M0 140q85-16 170 0t170 0"/></g>
+      <g fill="#A57F56" stroke="#1E2A1F" stroke-width="2"><path d="M4 20h9v150H4zM327 20h9v150h-9z"/></g>
+      <path d="M8 ${fy(8)}${Array.from({ length: 28 }, (_, i) => `L${20 + i * 11.4} ${fy(20 + i * 11.4).toFixed(1)}`).join('')}" fill="none" stroke="#1E2A1F" stroke-width="1.6"/>${flags}${awning}
+      <g class="keeper">${dragonPic(170, 106, 76)}</g>${stamp}${badge}${coupon}${ball}
+      <path d="M0 160h340v14H0z" fill="#C99F6C"/><path d="M0 160h340" stroke="#1E2A1F" stroke-width="2.2"/></svg>
+      <ul class="counter">${col(0, '抵用券<br>或徽章', `店家章 ${R.coupon} 個<br>徽章限量`, "tk")}${col(1, '30 元<br>抵用券', `任務章 ${D.tasks.length} 個<br>玩遊戲拿`, "cash")}${col(2, '巨型<br>扭蛋', `店家章 ${R.gacha} 個<br>頭獎大西瓜`, "gacha")}</ul>`;
+  }
+  // 郵票捲到看得見才蓋郵戳，落下的瞬間出聲（手機要先點過畫面才准出聲，沒點過就只有動畫）
+  function postmarks() {
+    const hit = el => {
+      el.classList.add('hit');
+      setTimeout(() => { const ua = navigator.userActivation; if (!el.isConnected || !modal.hidden || (ua && !ua.hasBeenActive)) return; S.postmark(); buzz(35); }, 450);
+    };
+    const list = $$('.tk:not(.hit)'); if (!('IntersectionObserver' in window)) return list.forEach(hit);
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); hit(e.target); } }), { rootMargin: '-60px 0px -66px 0px', threshold: innerHeight > 480 ? .8 : .3 });
+    list.forEach(e => io.observe(e));
+  }
   function walkMap() {
     const o = load(), w = get(WKEY), nx = nextStop(), cur = S.playing();
     const pos = (x, y) => `left:${(x / 3.6).toFixed(2)}%;top:${(y / 7.06).toFixed(2)}%`;
@@ -514,13 +560,13 @@
       const coupon = couponOK(), gacha = n >= D.rules.gacha;
       return `
       <h1 class="h1">我的集章 <small>${n} / ${total}</small></h1>
-      <div class="card status${coupon ? ' ok' : ''}">
-        <b>${gacha ? '全部集滿！' : pickOK() ? '可以選一份獎勵了！' : coupon ? '可以兌換抵用券了！' : `已集 ${n} 章，再 ${D.rules.coupon - n} 章選一份獎勵`}</b>
-        <ul class="rules"><li><b>店家章 ${D.rules.coupon} 個</b>30 元抵用券或隱藏版徽章<br>（二選一，徽章限量）</li><li><b>任務章 ${D.tasks.length} 個</b>30 元抵用券</li><li><b>店家章 ${D.rules.gacha} 個</b>抽巨型扭蛋，頭獎是一整顆大西瓜</li></ul>
+      <div class="card status">
+        <b>${gacha ? '全部集滿！' : pickOK() ? '可以選一份獎勵了！' : coupon ? '可以兌換抵用券了！' : `再 ${D.rules.coupon - n} 章，選一份獎勵`}</b>
+        ${rewardStall(n, tn)}
       </div>
       ${coupon ? `<h2 class="h2 sm2">我的兌換券${pickOK() ? ' <small>二選一，兌換前都能換</small>' : ''}</h2>
       ${pickOK() ? `<div class="tk-pick" role="group" aria-label="選一份獎勵"><button data-gift="cash">30 元抵用券</button><button data-gift="badge">隱藏版徽章</button></div>` : ''}
-      <div id="tk">${ticket(pickOK() ? gift : 'cash')}</div>` : ''}
+      <div id="tk">${ticket(pickOK() ? gift : 'cash')}</div>${gacha ? ticket('gacha') : ''}` : ''}
       <h2 class="h2 sm2">店家章</h2>
       <div class="stamps">${D.stores.map(s => o[s.id]
         ? `<button class="stamp on" data-store="${s.id}" aria-label="${esc(s.name)}（已蓋章）">${food(s.id)}<small>${esc(s.name)}</small></button>`
@@ -657,7 +703,12 @@
 
     stamps() {
       const bs = $$('.tk-pick button'), mark = () => bs.forEach(b => b.setAttribute('aria-pressed', b.dataset.gift === gift));
-      mark(); bs.forEach(b => b.onclick = () => { if (gift === b.dataset.gift) return; gift = b.dataset.gift; mark(); $('#tk').innerHTML = ticket(gift); buzz(15); });
+      mark(); bs.forEach(b => b.onclick = () => { if (gift === b.dataset.gift) return; gift = b.dataset.gift; mark(); $('#tk').innerHTML = ticket(gift); postmarks(); buzz(15); });
+      $$('.counter [data-go]').forEach(b => b.onclick = () => {
+        if (b.dataset.go === 'cash' && gift !== 'cash' && bs[0]) bs[0].click();
+        $(b.dataset.go === 'gacha' ? '#tk + .tk' : '#tk').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); buzz(15);
+      });
+      postmarks();
     },
     knock() { knockGame(); },
     quiz() { quizGame(); },
@@ -840,7 +891,7 @@
         <p><b>${esc(st.name)}</b><br>目前 ${n} / ${D.stores.length} 章
         ${!again && n === D.rules.coupon ? '<br><b class="red">恭喜！抵用券或隱藏版徽章，選一個</b>' : ''}
         ${!again && n === D.rules.gacha ? '<br><b class="red">全部集滿！到服務台抽巨型扭蛋</b>' : ''}</p>
-        <a class="btn full" href="#/stamps" data-close>${!again && n === D.rules.coupon ? '看我的兌換券' : '看我的集章'}</a>
+        <a class="btn full" href="#/stamps" data-close>${!again && (n === D.rules.coupon || n === D.rules.gacha) ? '看我的兌換券' : '看我的集章'}</a>
       </div>`);
   }
 

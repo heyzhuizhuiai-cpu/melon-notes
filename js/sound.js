@@ -161,6 +161,15 @@
       notes.forEach((f, i) => { const o = ctx.createOscillator(), e = ctx.createGain(); o.type = 'triangle'; o.frequency.value = f; o.connect(e); e.connect(g);
         const s = t + i * 0.11; e.gain.setValueAtTime(0.0001, s); e.gain.linearRampToValueAtTime(0.3, s + 0.01); e.gain.exponentialRampToValueAtTime(0.001, s + 0.35); o.start(s); o.stop(s + 0.4); });
     }); },
+    postmark() { // 蓋郵戳：硬木章敲在桌上「叩」，短而亮，拿起來一聲輕輕的「喀」
+      oneShot((g, t) => {
+        g.gain.value = 0.55; knockAt(g, t, 235, 0.09, 0.4); knockAt(g, t, 920, 0.045, 0.2);
+        const n = noise('white'), bp = ctx.createBiquadFilter(), e = ctx.createGain(); bp.type = 'bandpass'; bp.frequency.value = 3400; bp.Q.value = 0.9;
+        n.connect(bp); bp.connect(e); e.connect(g); e.gain.setValueAtTime(1.3, t); e.gain.exponentialRampToValueAtTime(0.001, t + 0.035); n.start(t); n.stop(t + 0.09);
+        const u = t + 0.15, m = noise('white'), hp = ctx.createBiquadFilter(), q = ctx.createGain(); hp.type = 'bandpass'; hp.frequency.value = 4200; hp.Q.value = 2;
+        m.connect(hp); hp.connect(q); q.connect(g); q.gain.setValueAtTime(0.4, u); q.gain.exponentialRampToValueAtTime(0.001, u + 0.035); m.start(u); m.stop(u + 0.05);
+      });
+    },
     beep() { // 蓋章「咚」＋叮
       oneShot((g, t) => {
         const o = ctx.createOscillator(), e = ctx.createGain();
