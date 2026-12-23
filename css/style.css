@@ -442,7 +442,10 @@ p { text-wrap: pretty; }
 .train { display: block; width: 100%; height: auto; border-top: 2px solid var(--ink); } .train text { font-family: var(--font-h); font-weight: 700; } .car { cursor: pointer; } .car:active { opacity: .82; }
 .cars.come { animation: trin 1.8s cubic-bezier(.15,.75,.3,1) both; } .cars.leave { animation: trout .5s cubic-bezier(.5,0,.85,.6) both; }
 /* 換頁過場 */
-.ghost { position: fixed; z-index: 5; margin: 0; padding: 16px; pointer-events: none; } .ghost *, .ghost *::before, .ghost *::after { animation: none !important; transition: none !important; }
+.page-ghost { position: fixed; z-index: 5; margin: 0; padding: 16px; pointer-events: none; } .page-ghost *, .page-ghost *::before, .page-ghost *::after { animation: none !important; transition: none !important; }
+/* 隨便走走的輪盤亮點 */
+.spot.hot, .hear.hot { z-index: 2; } .spot.hot i { background: #FFE45C; border-color: var(--ink); transform: scale(1.14); box-shadow: 0 0 0 5px #fff, 0 0 0 8px var(--ink); } .hear.hot svg { border-radius: 50%; background: #FFE45C; box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--ink); }
+.spot.win i, .hear.win svg { animation: win .5s ease-out 2; } @keyframes win { 50% { transform: scale(1.28); } }
 .app { overflow-x: clip; } /* 滑入時不要把手機版面撐寬 */ .tabs a, .tabs a * { transition: background-color .2s, color .2s; }
 @keyframes trin { from { transform: translateX(-372px); } } @keyframes trout { to { transform: translateX(380px); } }
 .cars.come .wh { animation: spin .6s linear 3; } .cars.leave .wh { animation: spin .3s linear infinite; }

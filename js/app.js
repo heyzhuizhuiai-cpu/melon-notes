@@ -234,6 +234,25 @@
     dragonTalk(!s ? '12 家都吃完了，好飽～' : sayN % 2 ? dragonLines[(sayN >> 1) % dragonLines.length] : "下一站來吃這家！");
     sayN++;
   }
+  // 輪盤：亮點一個一個跳，越跳越慢，最後停在選中的那個
+  function roulette(btn, items, done, end, frame) {
+    if (btn.disabled || !items.length) return;
+    btn.disabled = true;
+    const STEPS = 20, last = end || items[Math.floor(Math.random() * items.length)], y = e => e.getBoundingClientRect().top;
+    // 只在終點附近（手機螢幕看得到的範圍）跳，順序打散但不連跳同一個
+    const near = shuffle(items.filter(e => e !== last && Math.abs(y(e) - y(last)) < innerHeight * .33)), ring = [last].concat(near);
+    (frame || last).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    let k = 0;
+    const hop = () => {
+      if (!btn.isConnected) return;                            // 中途換頁就停
+      items.forEach(e => e.classList.remove('hot', 'win'));
+      const el = ring[(STEPS - k) % ring.length]; el.classList.add('hot');
+      if (k === STEPS) { S.ding(true); buzz([30, 40, 60]); el.classList.add('win'); btn.disabled = false; return done(el); }
+      S.knock(500 + (k % 4) * 60, 0.05, 0.1); buzz(8);
+      k++; setTimeout(hop, 70 + 330 * Math.pow(k / STEPS, 3));
+    };
+    setTimeout(hop, 600);                                     // 先讓地圖捲到眼前
+  }
   function walkDragon() {
     const d = $('#drg'); if (!d) return;
     cancelAnimationFrame(dragonRaf); d.classList.remove('walking', 'flip'); wakeDragon();
@@ -583,13 +602,18 @@
   const after = {
     home() {
       trainGo(); walkDragon(); $('#drg').onclick = pokeDragon;
-      // 隨便逛逛：隨機帶去一家店、一段聲音或一個小遊戲
+      // 隨便走走：在集章地圖上跳輪盤，停在哪裡就帶去哪裡（店家或喇叭；吃過的店不再選，全吃完才重來）
       $('#roam').onclick = () => {
-        const pick = a => a[Math.floor(Math.random() * a.length)], k = Math.random();
-        const go = (hash, msg, sel) => { location.hash = hash; toast(msg); if (sel) setTimeout(() => { const el = $(sel); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); } }, 250); };
-        if (k < 0.5) { const s = pick(D.stores); go('#/map', `去 ${s.name} 看看吧`, '#st-' + s.id); }
-        else if (k < 0.8) { const s = pick(D.sounds); go('#/sound', `聽聽看「${s.name}」`, `[data-sound="${s.id}"]`); }
-        else { const t = pick(D.tasks); go('#/play/' + t.id, `來玩「${t.name}」`); }
+        const done = load(), all = $$('.spot, .hear'), left = all.filter(e => !done[e.dataset.spot]);
+        roulette($('#roam'), left.some(e => e.dataset.spot) ? left : all, el => {
+          const st = el.dataset.spot && byId(el.dataset.spot), sd = !st && D.sounds.find(x => x.id === el.dataset.play);
+          toast(st ? `去 ${st.name} 看看吧` : `聽聽看「${sd.name}」`);
+          setTimeout(() => {
+            if (!el.isConnected) return;                       // 等待時已經自己換頁
+            location.hash = st ? '#/map' : '#/sound';
+            setTimeout(() => { const c = $(st ? '#st-' + st.id : `[data-sound="${sd.id}"]`); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.add('flash'); } }, 420);
+          }, 900);
+        });
       };
       let li = 0;
       $('#dragon').onclick = () => {
@@ -605,14 +629,8 @@
         const done = load(), pool = D.stores.filter(s => !done[s.id]), list = pool.length ? pool : D.stores;
         const pick = list[Math.floor(Math.random() * list.length)];
         const go = () => {
-          let k = 0; const pins = $$('.pin.food');
-          $('.mapwrap').scrollIntoView({ behavior: 'smooth', block: 'center' });
-          const spin = setInterval(() => { pins.forEach(p => p.classList.remove('hot')); const p = pins[k++ % pins.length]; if (p) p.classList.add('hot'); S.knock(500 + (k % 4) * 60, 0.05, 0.1); }, 90);
-          setTimeout(() => {
-            clearInterval(spin); pins.forEach(p => p.classList.toggle('hot', p.dataset.id === pick.id));
-            S.ding(true); toast(`小瓜龍推薦：${pick.name}・${pick.item}`);
-            setTimeout(() => focusStore(pick.id), 700);
-          }, 1400);
+          const pins = $$('.pin.food'), end = pins.find(p => p.dataset.id === pick.id);
+          roulette($('#lucky'), pins, () => { toast(`小瓜龍推薦：${pick.name}・${pick.item}`); setTimeout(() => focusStore(pick.id), 900); }, end, $('.mapwrap'));
         };
         if (!$('#st-' + pick.id)) { location.hash = '#/map'; setTimeout(go, 80); } else go();
       };
@@ -901,11 +919,11 @@
   const ORDER = ['home', 'map', 'stamps', 'sound', 'play', 'knock', 'quiz', 'mix'];
   function leaveGhost() {
     const r = view.getBoundingClientRect(), g = view.cloneNode(true);
-    g.removeAttribute('id'); g.className = 'ghost'; g.inert = true; g.setAttribute('aria-hidden', 'true');
+    g.removeAttribute('id'); g.className = 'page-ghost'; g.inert = true; g.setAttribute('aria-hidden', 'true');
     g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px`; return g;
   }
   function slidePages(ghost, dir) {
-    $$('.ghost').forEach(g => g.remove());
+    $$('.page-ghost').forEach(g => g.remove());
     view.after(ghost); setTimeout(() => ghost.remove(), 180);
     ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-24 * dir}px)` }], { duration: 170, easing: 'ease-in', fill: 'forwards' });
     view.getAnimations().forEach(a => a.cancel());
