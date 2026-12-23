@@ -441,6 +441,11 @@ p { text-wrap: pretty; }
 /* 海線火車：四節車廂就是四個入口 */
 .train { display: block; width: 100%; height: auto; border-top: 2px solid var(--ink); } .train text { font-family: var(--font-h); font-weight: 700; } .car { cursor: pointer; } .car:active { opacity: .82; }
 .cars.come { animation: trin 1.8s cubic-bezier(.15,.75,.3,1) both; } .cars.leave { animation: trout .5s cubic-bezier(.5,0,.85,.6) both; }
+/* 集章頁留白：名字離圓圈遠一點、下面預留名字的位置；只有章裡的圖歪，名字保持水平 */
+.stamps { row-gap: 40px; margin-top: 20px; padding-bottom: 28px; } .stamps.tasks { gap: 24px; padding: 4px 6% 30px; } .stamps + .h2 { margin-top: 28px; } .stamps ~ .how { margin-top: 24px; }
+.stamp small { bottom: -26px; line-height: 1.4; max-width: none; overflow: visible; } .stamp.task small { font-size: 13px; bottom: -30px; }
+@media (max-width: 350px) { .stamps:not(.tasks) { grid-template-columns: repeat(3, 1fr); column-gap: 18px; } }
+.stamp.on { transform: none; } .stamp.on > span, .stamp.on > .food { transform: rotate(-8deg); }
 /* 換頁過場 */
 .page-ghost { position: fixed; z-index: 5; margin: 0; padding: 16px; pointer-events: none; } .page-ghost *, .page-ghost *::before, .page-ghost *::after { animation: none !important; transition: none !important; }
 /* 隨便走走的輪盤亮點 */
