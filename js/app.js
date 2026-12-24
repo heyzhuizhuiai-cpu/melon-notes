@@ -655,6 +655,8 @@
 
       ${walkMap()}
 
+      <a class="btn ghost full" href="https://heyzhuizhuiai-cpu.github.io/melon-expo/" target="_blank" rel="noopener">逛 3D 虛擬展場（示意圖）↗</a>
+
       <section class="talk">
         <button class="talk-img" id="dragon" aria-label="戳一下小瓜龍"><img src="assets/xiaogualong.png" alt="小瓜龍"></button>
         <div class="bubble"><b id="dragonSay" aria-live="polite">不知道逛哪裡？</b>
