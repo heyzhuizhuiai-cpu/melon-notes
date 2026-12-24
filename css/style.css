@@ -1,3 +1,4 @@
+@font-face { font-family: 'Noto Sans TC'; src: url(../assets/NotoSansTC.woff) format('woff'); font-weight: 100 900; font-display: swap; }
 /* 數位瓜點手冊｜瓜點聲活 MELON NOTES
    色彩：瓜皮綠 #6CAD32・深綠 #2E7D46・墨綠 #135E32・米白 #F8F3E6・瓜肉紅 #E0636A・海藍 #457E9A・陽光黃 #D5CB62・砂色 #EDD096 */
 :root {
