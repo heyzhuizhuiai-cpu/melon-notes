@@ -903,7 +903,7 @@
       const s = qs[i], opts = shuffle([s].concat(shuffle(D.sounds.filter(x => x.id !== s.id)).slice(0, 2)));
       box.innerHTML = `<p class="kn-r">第 ${i + 1} / ${N} 題・答對 ${score}</p>
         <button class="qz-play" id="qzPlay" aria-label="再聽一次題目聲音"><span class="eq"><i></i><i></i><i></i><i></i><i></i></span><b>▶ 再聽一次</b></button>
-        <p class="hint">這是在後龍哪裡錄到的聲音？</p>
+        <p class="hint">這是後龍哪裡的聲音？</p>
         <div class="qz-opts">${opts.map(o => `<button class="btn ghost full" data-a="${o.id}">${esc(o.place)}</button>`).join('')}</div>
         <div class="hint" id="qzMsg" aria-live="polite"></div>`;
       const playIt = () => { S.play(s); $('#qzPlay').classList.add('on'); clearTimeout(qzTimer); qzTimer = setTimeout(() => { S.stop(); const b = $('#qzPlay'); if (b) b.classList.remove('on'); }, 5000); };
