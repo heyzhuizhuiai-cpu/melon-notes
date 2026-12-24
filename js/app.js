@@ -472,10 +472,12 @@
     dragonRaf = requestAnimationFrame(step);
   }
 
+  const items = s => s.item.split(/(?<=・)/).map(x => `<span class="nw">${esc(x)}</span>`).join('');   // 品項名稱不拆成兩行
+  const alc = s => s.alc ? `<p class="alc"><b>禁止酒駕</b> <b>飲酒過量，有害健康</b> <span>未滿 18 歲請選無酒精版</span></p>` : "";   // 有賣酒的店一定要放警語
   function spotSheet(id) {
     const s = byId(id), on = !!load()[id], w = !!get(WKEY)[id];
     openModal(`<div class="sheet-in"><div class="sheet-pic">${food(id)}</div>
-      <div><h2 id="modalT">${esc(s.name)}</h2><p class="item">${esc(s.item)}</p><p class="meta">${esc(s.cat)}・${esc(s.hours)}</p></div></div>
+      <div><h2 id="modalT">${esc(s.name)}</h2><p class="item">${items(s)}</p>${alc(s)}<p class="meta">${esc(s.cat)}・${esc(s.hours)}</p></div></div>
       <div class="sheet-btn"><button class="btn ghost" id="want" aria-pressed="${w}">${w ? '♥ 已加入想吃' : '♡ 想吃'}</button>
       ${on ? '<span class="got">✔ 已蓋章</span>' : '<button class="btn" id="sheetStamp">模擬到店蓋章</button>'}</div>
       <p class="sheet-n">店家與品項皆為示意</p>`, true);
@@ -785,7 +787,7 @@
       <div class="store-g">${food(s.id)}</div>
       <div class="store-b">
         <h3>${esc(s.name)} <span class="tag">示意店家</span></h3>
-        <p class="item">${esc(s.item)}</p>
+        <p class="item">${items(s)}</p>${alc(s)}
         <p class="meta">${esc(s.cat)}・${esc(s.hours)}・大賞題目「${esc(s.theme)}」</p>
         <div class="row">
           ${done ? '<span class="got">✔ 已蓋章</span>' : `<button class="btn sm" data-demo="${s.id}">模擬到店蓋章</button>`}

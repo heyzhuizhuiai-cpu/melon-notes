@@ -15,7 +15,7 @@ window.MN = {
 
   stores: [
     { id: 'MN01', name: '瓜瓜冰果室',     cat: '冰品', x: 200, y: 190, item: '咔嚓西瓜冰沙・焦糖脆片', theme: '切瓜咔嚓聲', hours: '11:00–20:00', glyph: '冰' },
-    { id: 'MN02', name: '海風鹽花小酒館', cat: '餐酒', x: 104, y: 330, item: '海風鹽花西瓜氣泡特調（另有無酒精版）', theme: '外埔海風', hours: '17:00–23:00', glyph: '風' },
+    { id: 'MN02', name: '海風鹽花小酒館', cat: '餐酒', x: 104, y: 330, item: '海風鹽花西瓜氣泡特調・無酒精版', alc: 1, theme: '外埔海風', hours: '17:00–23:00', glyph: '風' },
     { id: 'MN03', name: '灣寶瓜田直賣站', cat: '農產', x: 268, y: 352, item: '當日採收西瓜・可宅配', theme: '瓜田蟬鳴', hours: '產季 08:00–17:00', glyph: '田' },
     { id: 'MN04', name: '好望角日落咖啡', cat: '甜點', x: 132, y: 112,  item: '西瓜氣泡美式・西瓜戚風', theme: '好望角海浪', hours: '10:00–19:00', glyph: '角' },
     { id: 'MN05', name: '車站前麵包坊',   cat: '甜點', x: 190, y: 232, item: '小瓜龍西瓜菠蘿', theme: '海線火車', hours: '07:00–19:00', glyph: '麵' },
@@ -25,7 +25,7 @@ window.MN = {
     { id: 'MN09', name: '漁港海產小吃',   cat: '小吃', x: 82,  y: 360, item: '西瓜綿魚湯', theme: '外埔海風', hours: '10:30–20:00', glyph: '漁' },
     { id: 'MN10', name: '巷弄果汁吧',     cat: '冰品', x: 272, y: 202, item: '鮮榨西瓜薄荷汁', theme: '瓜田蟬鳴', hours: '10:00–21:00', glyph: '汁' },
     { id: 'MN11', name: '水尾青農瓜棚',   cat: '農產', x: 262, y: 96,  item: '西瓜試吃・產地直送', theme: '瓜田蟬鳴', hours: '產季週末 09:00–16:00', glyph: '農' },
-    { id: 'MN12', name: '微醺西瓜吧',     cat: '餐酒', x: 234, y: 216, item: '西瓜 Mocktail（市集限定）', theme: '海風・海浪', hours: '市集日 15:00–20:00', glyph: '吧' }
+    { id: 'MN12', name: '微醺西瓜吧',     cat: '餐酒', x: 234, y: 216, item: '西瓜氣泡酒・西瓜啤酒・無酒精版', alc: 1, theme: '海風・海浪', hours: '市集日 15:00–20:00', glyph: '吧' }
   ],
 
   rules: { coupon: 6, gacha: 12 },

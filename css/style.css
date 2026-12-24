@@ -510,3 +510,9 @@ p { text-wrap: pretty; }
 .now .eq { height: 18px; gap: 3px; } .now .eq i { width: 4px; animation: eq .6s ease-in-out infinite alternate; }
 .has-now main { padding-bottom: 88px; } .has-now .toast { bottom: calc(var(--tabh) + 94px); }
 @media (min-width: 900px) { .now { position: sticky; left: auto; bottom: calc(var(--tabh) + 26px); transform: none; margin: 0 auto 26px; flex: none; } .has-now .app main { padding-bottom: 24px; } }
+
+/* 有賣酒的店：警語 */
+.alc { font-size: 13px; line-height: 1.5; margin: 2px 0 4px; }
+.alc b, .alc span { display: inline-block; margin-right: 8px; }
+.alc b { color: #A32F3B; }
+.nw { display: inline-block; }
