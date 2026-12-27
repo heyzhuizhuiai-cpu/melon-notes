@@ -766,7 +766,7 @@
       return `
       <a href="#/play" class="back">‹ 玩瓜</a>
       <h1 class="h1">我的後龍聲景 <small>聲音明信片</small></h1>
-      ${shared ? '<div class="card tip"><b>朋友分享給你一段後龍聲景！</b><span class="sm">按「全部播放」聽聽看，也可以自己調。</span></div>' : '<p class="hint left">拉動滑桿，把後龍的聲音疊在一起，再寫一句話做成明信片。</p>'}
+      ${shared ? '<div class="card tip"><b>朋友分享給你一段後龍聲景！</b><span class="sm">按「全部播放」聽聽看，也可以自己調。</span></div>' : '<p class="hint left">拉動滑桿，把後龍的聲音疊在一起，再寫一句話做成明信片。混不同的聲音，明信片上的風景也會不一樣。</p>'}
       <canvas class="mixviz" id="mixviz" width="800" height="160" aria-hidden="true"></canvas>
       <div class="mixer">${D.sounds.map(s => `
         <label class="fader"><span><b>${esc(s.name)}</b><small>${esc(s.place)}</small></span>
@@ -955,41 +955,78 @@
   }
   function rrect(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
+  // 聲音風景：六段聲音的音量（0–100，依 data.js 順序：海風、海浪、切瓜、蟬鳴、火車、拍瓜）決定畫面長什麼樣子
+  function soundScene(vol) {
+    const [wind, wave, cut, cicada, train, knock] = vol.map(v => v / 100);
+    const G = '#2E7D46', L = '#6CAD32', R = '#E0636A', Y = '#D5CB62', C = '#FFFDF7', K = '#1E2A1F', B = '#457E9A';
+    const W = 1144, HZ = 356, cx = 430, r = cut ? 130 + 60 * cut : 112;
+    let s = `<rect width="${W}" height="560" fill="#F4EDDB"/>`;
+    // 太陽的光芒＝聲波，長短跟著混音
+    for (let i = 0, N = 33; i < N; i++) {
+      let h = 0; vol.forEach((v, k) => { h += v / 100 * (0.3 + 0.7 * Math.abs(Math.sin(i * (0.45 + k * 0.23) + k * 1.3))); });
+      h = 20 + Math.min(1, h / 2.4) * 110;
+      s += `<rect x="-7" y="${-r - 24 - h}" width="14" height="${h}" fill="${[L, R, Y, B][i % 4]}" transform="translate(${cx} ${HZ}) rotate(${-90 + 180 * (i + 0.5) / N})"/>`;
+    }
+    // 切瓜：太陽變成一顆切開的西瓜，越大聲越大顆
+    const half = (q, c) => `<path d="M${cx - q} ${HZ}A${q} ${q} 0 0 1 ${cx + q} ${HZ}Z" fill="${c}"/>`;
+    if (cut) {
+      s += half(r, G) + half(r - 13, C) + half(r - 25, R);
+      [[-0.5, 0.3], [-0.28, 0.55], [0, 0.32], [0, 0.68], [0.28, 0.55], [0.5, 0.3]].forEach(([x, y]) => { const a = cx + x * r, b = HZ - y * r; s += `<ellipse cx="${a}" cy="${b}" rx="6" ry="11" fill="${K}" transform="rotate(${x * 50} ${a} ${b})"/>`; });
+    } else s += half(r, Y);
+    // 海風：風車和風
+    if (wind) {
+      [[950, 150, 1], [1076, 222, 0.66]].forEach(([x, y, k]) => { s += `<g transform="translate(${x} ${y}) scale(${k})" stroke="${K}" stroke-width="4" fill="${C}" stroke-linejoin="round"><path d="M-5 0L-9 ${(HZ - y) / k + 6}H9L5 0Z"/>${[12, 132, 252].map(a => `<path d="M0 0Q20 -30 6 -104Q-10 -60 0 0Z" transform="rotate(${a})"/>`).join('')}<circle r="10" fill="${R}"/></g>`; });
+      for (let i = 0; i < 1 + Math.round(wind * 2); i++) s += `<path d="M${664 + i * 24} ${70 + i * 36}h${56 + wind * 40}q26 0 26 -20t-22 -18" fill="none" stroke="${B}" stroke-width="8" stroke-linecap="round"/>`;
+    }
+    // 海浪：越大聲浪越高
+    s += `<rect y="${HZ}" width="${W}" height="110" fill="${B}"/>`;
+    if (wave) {
+      for (let i = 0; i < 3; i++) { let d = `M-40 ${HZ + 22 + i * 27}`; for (let x = -40; x < W + 40; x += 44) d += `q11 ${-3 - wave * 10} 22 0t22 0`; s += `<path d="${d}" fill="none" stroke="${i % 2 ? '#A9CBD8' : C}" stroke-width="7"/>`; }
+      s += `<g transform="translate(76 ${HZ - 6})" stroke="${K}" stroke-width="4" stroke-linejoin="round"><path d="M-46 0H46L30 24H-30Z" fill="${C}"/><path d="M0 -4V-62L36 -12H0" fill="${R}"/></g>`;
+    }
+    s += `<path d="M0 456Q260 416 540 444Q700 452 860 428T${W} 414V560H0Z" fill="${L}"/><path d="M0 520Q320 470 640 500T${W} 486V560H0Z" fill="${G}"/>`;
+    // 火車：越大聲車廂越多
+    if (train) {
+      const n = 1 + Math.ceil(train * 3), cars = [Y, B, R, L], y = 430; s += `<path d="M590 ${y + 48}H${W}" stroke="${K}" stroke-width="5"/>`;
+      for (let i = 0; i < n; i++) s += `<g transform="translate(${976 - i * 112} ${y})"><path d="${i ? 'M0 -26H100V34H0Z' : 'M0 -26H66Q100 -22 100 34H0Z'}" fill="${cars[i]}" stroke="${K}" stroke-width="4"/><path d="M14 -12H${i ? 86 : 70}V10H14Z" fill="${C}"/><circle cx="24" cy="38" r="9" fill="${K}"/><circle cx="76" cy="38" r="9" fill="${K}"/></g>`;
+    }
+    const melon = (x, y, q) => `<circle cx="${x}" cy="${y}" r="${q}" fill="${G}" stroke="${K}" stroke-width="4"/>` + [-0.5, 0, 0.5].map(k => `<path d="M${x + k * q} ${y - q * 0.8}q${q * 0.18} ${q * 0.4} 0 ${q * 0.8}t0 ${q * 0.8}" fill="none" stroke="${L}" stroke-width="${q * 0.16}"/>`).join('');
+    s += melon(90, 504, 30) + melon(150, 520, 22);
+    // 拍瓜：田裡多一顆大西瓜，旁邊是「咚」的震動
+    if (knock) s += melon(330, 490, 34 + knock * 16) + [0, 1].map(i => `<path d="M${396 + i * 18} ${470 - i * 9}q${14 + i * 5} ${20 + i * 9} 0 ${40 + i * 18}" fill="none" stroke="${C}" stroke-width="7" stroke-linecap="round"/>`).join('');
+    // 蟬鳴：越大聲蟬越多
+    if (cicada) for (let i = 0; i < 1 + Math.round(cicada * 4); i++) s += `<g transform="translate(${510 + i * 104} ${526 - (i % 2) * 12}) rotate(${i % 2 ? 14 : -14})" stroke="${K}" stroke-width="3"><path d="M-11 -10Q-24 14 -15 32Q-3 26 0 0Q3 26 15 32Q24 14 11 -10Z" fill="#A9CBD8"/><path d="M-13 -12Q-13 -23 0 -23T13 -12Q12 0 0 18Q-12 0 -13 -12Z" fill="${L}"/><circle cx="-13" cy="-18" r="4" fill="${R}"/><circle cx="13" cy="-18" r="4" fill="${R}"/></g>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${W * 1.5}" height="840" viewBox="0 0 ${W} 560">${s}</svg>`;
+  }
+
   function makePostcard(faders) {
     const mix = faders.map(f => ({ s: D.sounds.find(x => x.id === f.dataset.mix), v: +f.value })).filter(m => m.v > 0);
     if (!mix.length) { toast('先拉一下滑桿，混一段聲音吧'); return; }
-    const msg = ($('#pcMsg').value.trim() || '海風鹹鹹的，西瓜甜甜的。'), name = $('#pcName').value.trim();
-    const W = 1200, H = 800, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const msg = ($('#pcMsg').value.trim().replace(/\s*\n\s*/g, ' ') || '海風鹹鹹的，西瓜甜甜的。'), name = $('#pcName').value.trim();
+    const W = 1200, H = 800, c = document.createElement('canvas'); c.width = W * 1.5; c.height = H * 1.5; const g = c.getContext('2d'); g.scale(1.5, 1.5);
     const F = '"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';
-    const img = new Image(), logo = new Image(); img.src = 'assets/xiaogualong.png'; logo.src = 'assets/logo_green.png';
+    const img = new Image(), logo = new Image(), scene = new Image(); img.src = 'assets/xiaogualong.png'; logo.src = 'assets/logo_green.png';
+    scene.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(soundScene(faders.map(f => +f.value)));
     const go = () => {
-      g.fillStyle = '#F4EDDB'; g.fillRect(0, 0, W, H);
-      g.fillStyle = '#2E7D46'; g.fillRect(0, 0, W, 120);
-      g.fillStyle = '#fff'; g.font = `700 46px "Chiron GoRound TC",${F}`; g.fillText('來自後龍的聲音明信片', 48, 78);
-      g.font = `700 22px ${F}`; g.textAlign = 'right'; g.fillText('MELON NOTES', W - 48, 74); g.textAlign = 'left';
-      // 郵票
-      g.save(); g.translate(W - 230, 160); g.fillStyle = '#fff'; g.fillRect(0, 0, 180, 210); g.strokeStyle = '#1E2A1F'; g.lineWidth = 4; g.setLineDash([10, 6]); g.strokeRect(0, 0, 180, 210); g.setLineDash([]);
-      g.fillStyle = '#E6F1D9'; g.fillRect(12, 12, 156, 186); if (img.naturalWidth) g.drawImage(img, 22, 14, 136, 147);
-      g.fillStyle = '#135E32'; g.font = `900 20px ${F}`; g.textAlign = 'center'; g.fillText('後龍 2027', 90, 188); g.restore(); g.textAlign = 'left';
-      // 聲波
-      const bars = 56, bx = 48, by = 160, bw = 860, bh = 230;
-      for (let i = 0; i < bars; i++) {
-        let v = 0; mix.forEach((m, k) => { v += m.v / 100 * (0.35 + 0.65 * Math.abs(Math.sin(i * (0.25 + k * 0.17) + k))); });
-        v = Math.min(1, v / Math.max(1, mix.length * 0.7)); const hh = 14 + v * bh;
-        g.fillStyle = ['#6CAD32', '#2E7D46', '#E0636A', '#D5CB62'][i % 4]; rrect(g, bx + i * (bw / bars), by + (bh - hh) / 2, bw / bars - 5, hh, 0); g.fill();
+      g.fillStyle = '#FFFDF7'; g.fillRect(0, 0, W, H);
+      if (scene.naturalWidth) g.drawImage(scene, 28, 28, 1144, 560);
+      // 留言：一行放不下就縮小分兩行，標點不放行首
+      g.fillStyle = '#135E32'; g.font = `900 52px ${F}`;
+      let lines = [msg]; const max = 830;
+      if (g.measureText(msg).width > max) {
+        g.font = `900 38px ${F}`; lines = ['']; const chars = [...msg];
+        chars.forEach(ch => { const i = lines.length - 1; if (i < 1 && g.measureText(lines[i] + ch).width > max - 38 && !'，。、！？；：」）'.includes(ch)) lines.push(ch); else lines[i] += ch; });
       }
-      // 配方
-      g.fillStyle = '#1E2A1F'; g.font = `900 26px ${F}`; g.fillText('我的後龍聲景', 48, 452);
-      g.font = `500 22px ${F}`;
-      mix.forEach((m, i) => { const y = 494 + i * 34; g.fillStyle = '#5D6658'; g.fillText(`${m.s.name}・${m.s.place}`, 48, y); g.fillStyle = '#E0636A'; rrect(g, 340, y - 15, Math.max(8, m.v * 2.4), 14, 7); g.fill(); });
-      // 留言
-      g.fillStyle = '#fff'; g.strokeStyle = '#1E2A1F'; g.lineWidth = 3; rrect(g, 640, 430, 512, 240, 0); g.fill();
-      g.fillStyle = '#135E32'; g.font = `900 34px ${F}`;
-      const lines = []; let line = ''; for (const ch of msg) { if (g.measureText(line + ch).width > 456) { lines.push(line); line = ch; } else line += ch; } lines.push(line);
-      lines.slice(0, 3).forEach((l, i) => g.fillText(l, 668, 490 + i * 48));
-      g.fillStyle = '#5D6658'; g.font = `500 22px ${F}`; g.textAlign = 'right'; g.fillText(`— ${name || '一位路過的旅人'}・${new Date().toLocaleDateString('zh-TW')}`, 1128, 646); g.textAlign = 'left';
-      if (logo.naturalWidth) g.drawImage(logo, 48, 692, 72, 88);
-      g.fillStyle = '#5D6658'; g.font = `500 18px ${F}`; g.fillText('瓜點聲活｜後龍夏日西瓜文創市集・數位瓜點手冊', 136, 738); g.fillText(mix.every(m => m.s.src) ? '後龍實地錄音・設計課期末提案原型' : '含示意音效・設計課期末提案原型', 136, 766);
+      const two = lines.length > 1; lines.forEach((l, i) => g.fillText(l, 44, (two ? 636 : 664) + i * 48, max + 20));
+      g.fillStyle = '#4A5546'; g.font = `500 20px ${F}`;
+      g.fillText(`${name || '一位路過的旅人'}，${new Date().toLocaleDateString('zh-TW')}`, 46, two ? 720 : 710);
+      g.fillText(mix.map(m => m.s.name).join('、'), 46, two ? 748 : 740);
+      g.font = `500 16px ${F}`; g.fillText(mix.every(m => m.s.src) ? '後龍實地錄音・設計課期末提案原型' : '含示意音效・設計課期末提案原型', 46, 775);
+      if (logo.naturalWidth) g.drawImage(logo, 902, 648, 82, 100);
+      // 郵票
+      g.save(); g.translate(1004, 552); g.fillStyle = '#fff'; g.fillRect(0, 0, 154, 202); g.strokeStyle = '#9AA394'; g.lineWidth = 3; g.setLineDash([3, 5]); g.strokeRect(0, 0, 154, 202); g.setLineDash([]);
+      g.fillStyle = '#E6F1D9'; g.fillRect(12, 12, 130, 178); if (img.naturalWidth) g.drawImage(img, 212, 286, 536, 614, 23, 20, 108, 124);
+      g.fillStyle = '#135E32'; g.font = `900 19px ${F}`; g.textAlign = 'center'; g.fillText('後龍 2027', 77, 176); g.restore();
       let url; try { url = c.toDataURL('image/png'); } catch (e) { toast('這個瀏覽器無法產生圖片'); return; }
       const link = location.href.split('#')[0] + '#/play/mix?m=' + mix.map(m => `${m.s.id}:${m.v}`).join(',');
       $('#pcOut').innerHTML = `<div class="pc"><img src="${url}" alt="聲音明信片：${esc(msg)}">
@@ -1001,8 +1038,8 @@
       $('#pcOut').scrollIntoView({ behavior: 'smooth', block: 'start' });
       setTimeout(() => addTask('mix'), 900);
     };
-    let n = 0; const ready = () => { if (++n === 2) go(); };
-    [img, logo].forEach(im => { if (im.complete) ready(); else { im.onload = ready; im.onerror = ready; } });
+    let n = 0; const ready = () => { if (++n === 3) go(); };
+    [img, logo, scene].forEach(im => { if (im.complete) ready(); else { im.onload = ready; im.onerror = ready; } });
   }
 
   /* ---------- 彈窗 ---------- */
